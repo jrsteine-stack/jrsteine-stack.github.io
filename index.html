@@ -793,6 +793,8 @@ function attack(kind){if(P.mode!=='foot'||atk>0)return;atk=0.35;atkKind=kind;aud
   if(hit){beep(140,0.08,0.08);hit.st='down';hit.t=6+Math.random()*3;hit.vx=fx*(kind==='spark'?3:1.8);hit.vz=fz*(kind==='spark'?3:1.8);crime(1,kind==='spark'?'du sparket en person.':'du slo en person.')}}
 $('bJump').onclick=()=>{if(P.mode==='bike'){if(!P.air){P.vy=6.2;P.air=true}return}if(P.mode!=='foot'||P.air)return;const swim=landH(P.x,P.z)<0.1&&!onQuay(P.x,P.z);if(swim)return;P.vy=7.6;P.air=true};
 $('bHit').onclick=()=>attack('slag');$('bKick').onclick=()=>attack('spark');
+// Knapper virker også med en finger på joysticken (andre-finger-trykk gir ikke click på mobil)
+document.querySelectorAll('.acts button').forEach(b=>b.addEventListener('pointerdown',e=>{if(e.pointerType!=='mouse'&&!e.isPrimary){e.preventDefault();b.click()}}));
 function updPeople(dt){
   for(const p of peds){
     if(p.st==='down'){p.t-=dt;p.x+=(p.vx||0)*dt;p.z+=(p.vz||0)*dt;p.vx*=1-dt*4;p.vz*=1-dt*4;if(p.t<=0){p.st='flee';p.t=10;if(Math.random()<0.5)p.wallet=true}continue}
