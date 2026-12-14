@@ -1,0 +1,8 @@
+[{
+      "relation": ["delegate_permission/common.handle_all_urls"],
+      "target": {
+        "namespace": "android_app",
+        "package_name": "no.skogogstein.skjaergard",
+        "sha256_cert_fingerprints": ["4B:3B:27:98:82:42:F9:D9:E0:41:5D:50:43:75:87:05:3B:EA:10:5D:39:61:26:8E:06:DE:1E:C0:76:B7:0B:67"]
+      }
+    }]
