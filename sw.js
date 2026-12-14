@@ -1,4 +1,4 @@
-const C='skjaergard-v1';
+const C='skjaergard-v2';
 const FILER=['./','./index.html','./manifest.webmanifest','./lib/three.min.js','./fonts/fonts.css',
 './fonts/atkinson-hyperlegible-latin-400-normal.woff2','./fonts/atkinson-hyperlegible-latin-700-normal.woff2',
 './fonts/barlow-condensed-latin-600-normal.woff2','./fonts/barlow-condensed-latin-700-normal.woff2',
