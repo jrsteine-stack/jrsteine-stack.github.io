@@ -264,6 +264,7 @@ const PARK={r:[36,58,140,160],door:{x:34.5,z:150},n:'Parkeringshuset',type:'park
 const MIL={r:[40,58,214,230]};BLD.push(MIL.r);
 const HPAD={x:-30,z:235,r:[-40,-20,225,245]};BLD.push(HPAD.r);
 for(const [q,n,col] of [[Q.utpost,'Sparebanken Øst',0x2e86c1],[Q.fisk,'Fiskerbanken',0x117a65]]){const x=q.land.x-q.dx*14,z=q.land.z-q.dz*14;SHOPS.push({n,type:'bank',r:[x-6,x+6,z-6,z+6],door:{x:x+q.dx*7.5,z:z+q.dz*7.5},col})}
+SHOPS.push({n:'Kafé Sjøsprøyt',type:'cafe',r:[16,28,304,314],door:{x:22,z:315.5},col:0xa04000},{n:'Pizzeria Bølgen',type:'pizza',r:[30,42,325,335],door:{x:36,z:336.5},col:0x1e8449});
 for(const sh of SHOPS)BLD.push(sh.r);BLD.push(PARK.r);BLD.push([-70,-50,142,158]);
 const winC=document.createElement('canvas');winC.width=winC.height=128;{const x=winC.getContext('2d');x.fillStyle='#fff';x.fillRect(0,0,128,128);for(let i=0;i<2;i++)for(let j=0;j<2;j++){x.fillStyle='#2a3d52';x.fillRect(18+i*64,22+j*64,30,34);x.fillStyle='#fff';x.fillRect(31+i*64,22+j*64,4,34);x.fillRect(18+i*64,37+j*64,30,4)}}
 const WINM=[];const winE=document.createElement('canvas');winE.width=winE.height=128;{const x=winE.getContext('2d');x.fillStyle='#000';x.fillRect(0,0,128,128);for(let i=0;i<2;i++)for(let j=0;j<2;j++){x.fillStyle=Math.random()<0.7?'#ffcf70':'#000';x.fillRect(18+i*64,22+j*64,30,34)}}
@@ -361,7 +362,7 @@ function villaLook(){if(save.villa){VILLA.roof.material.color.set(0xd4af37).conv
 function hideHere(){for(const h of HIDES){if(h.villa&&!save.villa)continue;const d=Math.hypot(P.x-h.x,P.z-h.z);if(d<(h.boat?10:h.n==='Parkeringshuset'?10:4)&&((h.boat&&P.mode==='boat')||(h.foot&&P.mode!=='boat')))return h}return null}
 {const r=SHOPS.find(h=>h.type==='rest');KARI.position.set(r.door.x+2.5,6,r.door.z+1.5);KARI.rotation.y=Math.PI}
 const PCOL=[0xe74c3c,0x3498db,0xf1c40f,0x9b59b6,0x1abc9c,0xe67e22,0xecf0f1,0x34495e];
-const peds=[];for(let i=0;i<22;i++){const p=freeSpot();peds.push({g:person(PCOL[i%8],{fem:i%2===0}),x:p.x,z:p.z,psi:0,st:'walk',t:0,tgt:freeSpot(),wallet:true,walk:Math.random()*6})}
+const peds=[];for(let i=0;i<28;i++){const p=freeSpot();peds.push({g:person(PCOL[i%8],{fem:i%2===0}),x:p.x,z:p.z,psi:0,st:'walk',t:0,tgt:freeSpot(),wallet:true,walk:Math.random()*6})}
 function mkCar(col,pol){const g=new THREE.Group(),body=M(col,{metalness:.55,roughness:.28});
   const sh=new THREE.Shape();sh.moveTo(-2.25,0.32);sh.lineTo(2.2,0.32);sh.quadraticCurveTo(2.36,0.34,2.34,0.72);sh.quadraticCurveTo(2.25,0.95,1.3,0.98);sh.lineTo(-1.95,1.0);sh.quadraticCurveTo(-2.32,0.98,-2.32,0.68);sh.lineTo(-2.25,0.32);
   const eg=new THREE.ExtrudeGeometry(sh,{depth:1.7,bevelEnabled:true,bevelSize:0.07,bevelThickness:0.07,bevelSegments:3,curveSegments:8});eg.translate(0,0,-0.85);g.add(new THREE.Mesh(eg,body));
@@ -374,7 +375,7 @@ function mkCar(col,pol){const g=new THREE.Group(),body=M(col,{metalness:.55,roug
     const hub=new THREE.Mesh(new THREE.CylinderGeometry(0.2,0.2,0.29,12),M(0xc8ccd0,{metalness:.9,roughness:.2}));hub.rotation.x=Math.PI/2;hub.position.copy(w.position);g.add(hub)}
   if(pol){bx(-2.3,2.3,0.6,0.78,-0.93,0.93,M(0x1f4fbf),g,true);bx(-2.3,2.3,0.6,0.78,-0.94,0.94,M(0x1f4fbf),g,true);const l=new THREE.Mesh(new THREE.BoxGeometry(0.3,0.15,1.1),new THREE.MeshBasicMaterial({color:0x2266ff}));l.position.set(-0.4,1.7,0);g.add(l);g.userData.light=l}
   g.userData.body=body;g.traverse(o=>{if(o.isMesh)o.castShadow=true});scene.add(g);return g}
-const traffic=[0,2.1,4.2].map((a,i)=>({a,sp:9,mesh:mkCar([0x2c3e50,0xf5f5f5,0x8e1c1c][i])}));
+const traffic=[0,1.6,3.2,4.8].map((a,i)=>({a,sp:9,mesh:mkCar([0x2c3e50,0xf5f5f5,0x8e1c1c,0x1f6f8b][i])}));
 const cop={g:person(0x1b2f5c),x:0,z:0,psi:0,st:'in',t:0,hits:0,walk:0};{const c=new THREE.Mesh(new THREE.CylinderGeometry(0.17,0.17,0.12,12),M(0x0f1e3c));c.position.y=1.78;cop.g.add(c);bx(-0.16,0.16,1.15,1.22,-0.25,0.25,M(0xf2d21f),cop.g,true);cop.g.visible=false}
 const pcar={x:50,z:118,psi:Math.PI/2,v:0,mesh:mkCar(0xf4f4f4,true),home:{x:50,z:118}};
 // last, passasjer, pakke, person i sjøen
@@ -740,6 +741,8 @@ const QUIZ=[['Hvilken side skal røde staker være på når du går UT fra havna
  ['Når skal sikkerhetsspaken på en gravemaskin være oppe (låst)?',['Når du går inn og ut og ved start av motor','Bare når du graver','Aldri'],0],
  ['Hva betyr et nordmerke?',['Pass nord for merket','Pass sør for merket','Ankerplass'],0]];
 function openPlace(p){const T=p.type;let it=[];
+  if(T==='cafe')it=[{t:'Kaffe og bolle – 60 kr',d:'+25 helse.',...buy(60,()=>{P.hp=Math.min(maxHp(),P.hp+25)})},{t:'Kakao med krem – 50 kr',d:'+15 helse og +5 kulhet.',...buy(50,()=>{P.hp=Math.min(maxHp(),P.hp+15);addCool(5,'')})},robPlace(p,150,450,1,false,90)];
+  if(T==='pizza')it=[{t:'Pizza margherita – 150 kr',d:'Full helse.',...buy(150,()=>{P.hp=maxHp();say('Nydelig pizza!','good')})},robPlace(p,200,600,1,false,100)];
   if(T==='police')it=[{t:'Etterlysning: '+G.stars+' stjerner',d:G.stars?'Du kan melde deg selv og betale boten. Da er du fri.':'Du er ikke etterlyst. Bra!'},
     {t:'Betal boten – '+kr(800*G.stars),d:'Stjernene forsvinner, og politiet slutter å jage deg.',btn:'Betal',dis:!G.stars||save.money<800*G.stars,fn:()=>{money(-800*G.stars);G.stars=0;G.chasing=false;say('Boten er betalt. Du er en fri mann.','good')}},
     {t:'Tips om Haien – 500 kr',d:'Politiet forteller hvilken øy Haien gjemmer seg på (krever aktivt Haien-oppdrag).',btn:'Kjøp tips',dis:save.money<500||!(G.mis&&G.mis.type==='haien')||boss.st==='off',fn:()=>{money(-500);G.mis.goal={x:boss.x,z:boss.z};say('Tips: Haien er på '+ISL[boss.isl].n+'. Markøren viser nøyaktig sted!','good')}}];
