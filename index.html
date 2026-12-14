@@ -1,0 +1,1103 @@
+<!DOCTYPE html>
+<html lang="nb">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
+<title>Skjærgård</title>
+<link rel="stylesheet" href="fonts/fonts.css">
+<link rel="manifest" href="manifest.webmanifest">
+<meta name="theme-color" content="#0b2a3a">
+<meta name="mobile-web-app-capable" content="yes">
+<link rel="icon" href="icons/icon-192.png">
+<link rel="apple-touch-icon" href="icons/icon-192.png">
+<style>
+/* VOICE: leken åpen-verden-stemning, men sjøvett og HMS er alltid riktig
+   IDEA: sommer i skjærgården – oppdrag, penger, båtkjøp og politijakt
+   PICTURE: 3D-skjærgård med by, øyer, kaier og trafikk; rundt minikart nede til høyre
+   COLOUR and TYPE: sjøblått, sommergrønt og signalgult; Atkinson Hyperlegible + Barlow Condensed for tall
+   LAYOUT: tynn verktøylinje, scene i full størrelse, penger og stjerner øverst til høyre, joystick nede til venstre, knapper nede til høyre */
+:root{color-scheme:dark;--y:#ffd23f;--bg:#0f1418;--ink:#f5f3ec;--ok:#3fbf6a;--bad:#e5483b;--glass:rgba(8,14,20,.66)}
+*{box-sizing:border-box;min-width:0}
+html,body{height:100%;margin:0}
+body{background:var(--bg);color:var(--ink);font:16px/1.5 "Atkinson Hyperlegible",system-ui,sans-serif;display:flex;flex-direction:column;overflow:hidden;user-select:none;-webkit-user-select:none}
+.top{display:flex;gap:6px;padding:6px 8px;padding-top:max(6px,env(safe-area-inset-top));background:#122030;border-bottom:3px solid var(--y);align-items:center;overflow-x:auto;flex:none;scrollbar-width:none}
+.top::-webkit-scrollbar{display:none}
+.brand{font:700 20px/1 "Barlow Condensed",sans-serif;color:var(--y);white-space:nowrap;margin-right:4px;letter-spacing:.03em}
+button{font:700 14px/1.1 "Atkinson Hyperlegible",sans-serif;min-height:40px;padding:6px 10px;border-radius:8px;border:2px solid #4a5058;background:#243240;color:var(--ink);cursor:pointer;touch-action:manipulation;white-space:nowrap;flex:none}
+button:focus-visible{outline:3px solid var(--y);outline-offset:2px}
+button.hot{background:#6b5300;border-color:var(--y)}
+button[disabled]{opacity:.4}
+.stage{position:relative;flex:1;min-height:200px;overflow:hidden}
+#cv{position:absolute;inset:0;width:100%;height:100%;display:block;touch-action:none}
+.money{position:absolute;right:10px;top:8px;text-align:right;pointer-events:none;text-shadow:0 2px 3px #000,0 0 6px #000}
+.money b{font:700 30px/1 "Barlow Condensed",sans-serif;color:#7dff9a;font-variant-numeric:tabular-nums}
+.hpbox{background:rgba(8,14,20,.7);border:1px solid rgba(255,255,255,.18);border-radius:10px;padding:4px 8px 6px;margin:4px 0 4px auto;width:190px;text-align:left;display:grid;grid-template-columns:1fr auto;row-gap:3px;font-size:13px;font-weight:700}
+.hpl{color:#ff8a8a}#hpT{font-variant-numeric:tabular-nums}
+.hp{grid-column:1/3;height:14px;background:rgba(255,255,255,.12);border-radius:7px;overflow:hidden}.hp i{display:block;height:100%;width:100%;background:linear-gradient(#5ee07f,#2e9e4f);transition:width .25s}
+.hurt{position:absolute;inset:0;pointer-events:none;box-shadow:inset 0 0 120px 40px rgba(220,30,30,.0);transition:box-shadow .15s}.hurt.on{box-shadow:inset 0 0 120px 40px rgba(220,30,30,.55)}
+.stars{font-size:26px;line-height:1;letter-spacing:2px;color:#555}.stars i{font-style:normal}.stars i.on{color:var(--y)}
+.info{position:absolute;left:8px;top:8px;background:var(--glass);border-radius:10px;padding:6px 10px;font-size:13px;line-height:1.35;min-width:150px;pointer-events:none}
+.info .r{display:flex;justify-content:space-between;gap:10px}.info b{font:600 16px/1.2 "Barlow Condensed",sans-serif;font-variant-numeric:tabular-nums;white-space:nowrap}
+.fuel{height:7px;background:#333;border-radius:4px;overflow:hidden;margin:2px 0}.fuel i{display:block;height:100%;background:var(--y)}
+.mis{position:absolute;left:50%;top:8px;transform:translateX(-50%);background:var(--glass);border:2px solid var(--y);border-radius:10px;padding:6px 12px;font-size:14px;max-width:min(60%,420px);text-align:center;pointer-events:none}
+.mis[hidden]{display:none}.mis b{color:var(--y)}
+.toast{position:absolute;left:50%;top:70px;transform:translateX(-50%);background:rgba(10,14,18,.93);border:2px solid var(--y);padding:8px 14px;border-radius:10px;font-weight:700;max-width:min(92%,520px);text-align:center;pointer-events:none;opacity:0;transition:opacity .25s;z-index:2}
+.toast.show{opacity:1}.toast.bad{border-color:var(--bad)}.toast.good{border-color:var(--ok)}
+.big{position:absolute;left:50%;top:40%;transform:translate(-50%,-50%);font:700 46px/1 "Barlow Condensed",sans-serif;color:var(--y);text-shadow:0 3px 0 #000,0 0 12px #000;pointer-events:none;opacity:0;transition:opacity .4s;text-align:center;white-space:nowrap}
+.big.show{opacity:1}
+#mm{position:absolute;right:10px;bottom:10px;width:140px;height:140px;border-radius:50%;border:3px solid rgba(0,0,0,.7);box-shadow:0 3px 10px rgba(0,0,0,.6);pointer-events:none}
+.joy{position:absolute;left:18px;bottom:16px;width:150px;height:150px;touch-action:none}
+.base{position:absolute;inset:18px;border-radius:50%;background:radial-gradient(circle at 50% 40%,rgba(70,80,90,.6),rgba(10,12,14,.75));box-shadow:inset 0 4px 10px #000}
+.knob{position:absolute;left:50%;top:50%;width:56px;height:56px;margin:-28px;border-radius:50%;background:radial-gradient(circle at 35% 30%,#777,#111 70%);box-shadow:0 6px 10px rgba(0,0,0,.6);transition:transform .08s}
+.acts{display:flex;gap:6px;padding:6px 8px calc(6px + env(safe-area-inset-bottom));background:#122030;border-top:3px solid var(--y);overflow-x:auto;flex:none;scrollbar-width:none;align-items:center}
+.acts::-webkit-scrollbar{display:none}.acts>:first-child{margin-left:auto}.acts>:last-child{margin-right:auto}#fight{display:flex;gap:6px;flex:none}
+.acts button{min-height:44px;padding:6px 14px;font-size:14px;border-radius:22px;background:#243240;white-space:nowrap;flex:none}
+.acts button.hot{background:#7a5f00}
+.err{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;padding:20px;text-align:center}.err[hidden]{display:none}
+.modal{position:fixed;inset:0;background:rgba(0,0,0,.72);display:flex;align-items:center;justify-content:center;padding:12px;z-index:5}
+.modal[hidden]{display:none}
+.card{background:#f3f6f8;color:#1b1b1b;border-top:8px solid var(--y);border-radius:12px;max-width:600px;width:100%;max-height:92vh;overflow:auto;padding:18px 20px;font-size:17px;line-height:1.6;letter-spacing:.01em;user-select:text;-webkit-user-select:text}
+.card h2{font:700 30px/1.05 "Barlow Condensed",sans-serif;margin:0 0 8px}.card h3{margin:14px 0 4px;font-size:17px}.card p{margin:0}.card ol,.card ul{margin:0;padding-left:22px}
+.card .hms{background:#fff2c2;border-left:5px solid #c79400;padding:8px 10px;margin-top:12px;border-radius:6px}
+.card .row{display:flex;gap:8px;flex-wrap:wrap;margin-top:14px;position:sticky;bottom:-18px;background:#f3f6f8;padding:8px 0}
+.card button{background:#1b1b1b;color:#fff;border-color:#1b1b1b}.card button.alt{background:#fff;color:#1b1b1b}
+.list{display:flex;flex-direction:column;gap:8px;margin-top:8px}
+.item{display:flex;justify-content:space-between;align-items:center;gap:10px;background:#fff;border:1px solid #ccd;border-radius:10px;padding:8px 12px}
+.item p{font-size:15px;color:#444}.item b{font-size:17px}
+.small{font-size:15px;color:#444}
+@media(max-width:600px){.hpbox{width:150px;font-size:12px}.acts{flex-wrap:wrap;justify-content:center;overflow:visible}.acts>:first-child,.acts>:last-child{margin:0}#fight{flex-wrap:wrap;justify-content:center;flex:0 1 auto}.info{font-size:12px;min-width:130px}.mis{top:auto;bottom:180px;max-width:92%}.acts button{min-height:42px;padding:4px 11px;font-size:13px}#mm{width:110px;height:110px}.money b{font-size:24px}.stars{font-size:20px}.joy{width:136px;height:136px}}
+@media(max-height:480px){.info{font-size:11px;padding:4px 8px}.info b{font-size:14px}.mis{font-size:12px}button{min-height:36px;padding:4px 8px}.acts button{min-height:38px;padding:4px 10px}#mm{width:110px;height:110px}.joy{width:130px;height:130px}}
+@media(prefers-reduced-motion:reduce){.toast,.big,.knob{transition:none}}
+</style>
+</head>
+<body>
+<div class="top">
+  <span class="brand">SKJÆRGÅRD</span>
+  <button id="bMis">Oppdrag</button>
+  <button id="bShop">Båtbutikk</button>
+  <button id="bHorn">Horn</button>
+  <button id="bCam">Kamera: normal</button>
+  <button id="bRadio">Radio: av</button><button id="bGfx">Grafikk: høy</button><button id="bHelp">Hjelp</button>
+</div>
+<div class="stage" id="stage">
+  <canvas id="cv"></canvas>
+  <div class="info">
+    <div class="r"><span id="iMode">Til fots</span><b id="iSpd"></b></div>
+    <div id="fuelRow"><div class="r"><span>Drivstoff</span><b id="iFuel">100 %</b></div><div class="fuel"><i id="iFuelB" style="width:100%"></i></div></div>
+    <div class="r"><span>Sted</span><b id="iPlace">Byen</b></div><div class="r"><span id="iClock">10:00</span><b id="iWeather">Klart</b></div>
+  </div>
+  <div class="money"><b id="mMoney">500 kr</b><div class="hpbox"><span class="hpl">❤ Helse</span><span id="hpT">100 / 100</span><div class="hp"><i id="hpB"></i></div></div><div class="stars" id="mStars"><i>★</i><i>★</i><i>★</i></div><div id="mBank" style="font-size:13px;font-weight:700;color:#9fd8ff"></div><div id="mPol" style="font-size:13px;font-weight:700;color:#ff8a7a"></div><div id="mCool" style="font-size:13px;font-weight:700;color:#ffd23f"></div><div id="mWeap" style="font-size:13px;font-weight:700"></div></div>
+  <div class="hurt" id="hurtFx"></div><div class="mis" id="mis" hidden></div>
+  <div class="toast" id="toast"></div>
+  <div class="big" id="big"></div>
+  <canvas id="mm" width="280" height="280"></canvas>
+  <div class="joy" id="joy"><div class="base"></div><div class="knob"></div></div>
+  <div class="err" id="err" hidden>Kunne ikke laste 3D-grafikken. Sjekk nettet og last siden på nytt.</div>
+</div>
+<div class="acts"><div style="display:flex;gap:8px" id="fight"><button id="bGren" style="display:none">Kast granat</button><button id="bWsw" style="display:none">Bytt våpen</button><button id="bShoot" style="display:none">Skyt</button><button id="bJump">Hopp</button><button id="bDown" style="display:none">Ned</button><button id="bNitro" style="display:none">NITRO</button><button id="bHit">Slå</button><button id="bKick">Spark</button></div><button id="bAct">Handling</button><button id="bIn">Gå inn</button></div>
+
+<div class="modal" id="help"><div class="card" id="helpText">
+  <h2>Skjærgård – åpen verden</h2>
+  <p>Du starter på kaia i Byen med en liten sjekte og 500 kr. Ta oppdrag, tjen penger og kjøp raskere båter.</p>
+  <h3>Styring</h3>
+  <p>Joysticken flytter deg. Til fots går du dit du peker. I båt og bil er fram gass, bak revers, og til siden svinger du.</p>
+  <p>«Gå inn» bruker du når du står ved en båt eller bil. «Handling» bruker du på kaier, for eksempel til å fylle drivstoff, ta opp en person eller hente en pakke.</p>
+  <h3>Sykler og svømming</h3>
+  <p>Det står sykler rundt om i byen og på øyene. De vises som lyseblå prikker på kartet. Gå bort til en sykkel og trykk «Sykle». Med «Hopp» kan du hoppe over benker og gjerder, også på sykkel. Du kan svømme overalt, og med våtdrakt svømmer du fortere.</p>
+  <h3>Ola og Kari</h3>
+  <p>Fiskeren Ola står på kaia på Hytta, og journalisten Kari står ved Restaurant Måken. Begge vises som rosa prikker på kartet. Gå bort til dem og trykk «Snakk med». Der kan du starte neste kapittel og få tips. Ola gir deg også gratis drivstoff og vafler, og Kari kan gi deg et intervju.</p>
+  <h3>Historien</h3>
+  <p>Øverst på oppdragstavla står historien, som har 15 kapitler i tre akter. Akt 1: Ny i skjærgården. Akt 2: Haiens nettverk. Akt 3: Oppgjøret. Du hjelper fiskeren Ola og journalisten Kari, tar over gjengområder, blir jaget av politiet og møter til slutt Haien. Fullfører du alle, blir du Skjærgårdens boss.</p>
+  <h3>Dag, natt og vær</h3>
+  <p>Et døgn varer cirka 14 minutter. Om natta lyser vinduene og fyret blinker. Været skifter mellom klart, skyet, regn, tåke og storm. I storm blir bølgene høye.</p>
+  <h3>Helikopter, oppgraderinger og radio</h3>
+  <p>Du kan kjøpe helikopter på Helikopterplassen i byen. Hold «Opp» og «Ned» for å styre høyden. På tre stjerner kommer politihelikopteret, og det kan skytes ned med bazooka. I Båtbutikken kan du oppgradere motor, tank og nitro. Radio-knappen bytter mellom to musikkanaler og nyheter. Er spillet tregt, setter du «Grafikk» på lav.</p>
+  <h3>Oppdrag</h3>
+  <ul><li><b>Frakt:</b> lever last til en kai før tiden går ut.</li><li><b>Taxi:</b> hent en passasjer og kjør personen dit hen skal.</li>
+  <li><b>Redning:</b> en person har falt over bord. Kom sakte inn, sett gassen i nøytral nær personen, og ta personen opp.</li>
+  <li><b>Race:</b> kjør gjennom alle portene så fort du kan. Det lønner seg med en rask båt.</li><li><b>Jakten på Haien:</b> en superskurk gjemmer seg på ei øy med mye penger. Finn ham, slå ham ned to ganger og ran ham. Er du for treg, skyter han og flykter i båt.</li>
+  <li><b>Våpen:</b> et balltre ligger gjemt i byen. Pistoler og ammo ligger ute på øyene. Med balltre slår du Haien ned på ett slag. Pistolen går aldri tom for kuler og sikter automatisk på nærmeste person foran deg. Tre treff slår ut Haien. I Militærleiren på Hovedøya ligger det en bazooka og granater (flere granater finnes i Smuglerbukta), og der står også en stridsvogn du kan kjøre og skyte med. Alt er i tegneseriestil: folk blir slått ut og reiser seg igjen, og biler velter. Skyting og eksplosjoner gir mange stjerner.</li>
+  <li><b>Fiske, pizzabud og strandrydding:</b> ærlige jobber. Fisk på tre plasser og selg på Fiskebruket, kjør pizza med bilen, eller samle søppel på strendene.</li>
+  <li><b>Smugling:</b> godt betalt, men blir du sett av politiet, får du stjerner.</li></ul>
+  <h3>Byen på Hovedøya</h3>
+  <p>Gå rundt i byen. I Kiosken og Matbutikken kan du kjøpe is, pølse eller en drivstoffkanne. Du kan også slå, sparke og rane, men ser noen det, kommer politibilen. Det er bare et spill, og i virkeligheten er vold og ran alvorlig kriminalitet.</p>
+  <h3>Byen</h3>
+  <p><b>Bankene:</b> Banken i byen, Sparebanken Øst på Utposten og Fiskerbanken på Fiskeøya. <b>Sentralbanken</b> (gul på kartet) er det store ranet: bor opp hvelvet mens vaktene skyter, og kom deg i sikkerhet med 50 000–100 000 kr. <b>Gullsmeden, Bensinstasjonen og Spillbutikken</b> selger luksus, drivstoff og spill. <b>Banken i byen:</b> penger i banken er trygge og gir rente, og du kan også rane banken (krever våpen, gir 3 stjerner). <b>Treningssenteret:</b> tren styrke for mer helse og kraftigere slag. <b>Klesbutikken, Elektro og Sportsbutikken</b> selger klær, politiskanner, mobil, joggesko og våtdrakt. <b>Politistasjonen:</b> betal boten og bli fri, eller kjøp tips om hvor Haien er. <b>Kinoen:</b> en film gir helse, og politiet glemmer deg. <b>Biblioteket:</b> svar på spørsmål om sjøvett og HMS og tjen penger. <b>Restaurant Måken:</b> mat og luksus. <b>Parkeringshuset:</b> kjøp sportsbil og gjem deg. <b>Boder:</b> Fiskeboden og Isboden står ved kaia i Byen, Suvenirboden ved Fiskebruket og Pølseboden på Utposten.</p>
+  <h3>Biler</h3>
+  <p>Du kan hoppe inn i alle bilene i trafikken. Gå bort til en bil og trykk «Gå inn», så hopper sjåføren ut. Biltyveri gir en stjerne hvis noen ser det.</p>
+  <h3>Penger på bakken</h3>
+  <p>Folk som blir kjørt ned, sprengt eller skutt i spillet, slippes lommeboka. Den ligger som en grønn seddelbunt på bakken, og du plukker den opp ved å kjøre eller gå over den. Folk reiser seg igjen etter en stund, i tegneseriestil. Det gir stjerner hvis noen ser det.</p>
+  <h3>Gjenger</h3>
+  <p>To gjenger har hvert sitt område: Haiens gjeng på Smuglerbukta og Bryggegjengen vest i byen. Områdene er røde ringer på kartet. Kommer du nær, skyter de på deg, og går helsen tom, havner du på legevakta. Slå dem ut og ran dem for penger og våpen. Er hele gjengen nede samtidig, tar du over området og får penger hver morgen.</p>
+  <h3>Bli rik og kul</h3>
+  <p>Målet er å bli rik og få kulhet. Oppdrag, ran av Haien, båtkjøp, luksusvarer og flukt fra politiet gir kulhet. Med høyere tittel betaler oppdragene mer, helt opp til «Skjærgårdens boss». De store målene er sportsbåten Komet (30 000 kr) og villaen med basseng (60 000 kr).</p>
+  <h3>Politiet</h3>
+  <p>Når politibilen tar deg igjen til fots, går politimannen ut av bilen. Du kan løpe fra ham, eller slå ham ut (det gir mer stjerner). Da står politibilen tom, og du kan stjele den med «Gå inn». Det gir 3 stjerner.</p>
+  <p>Bryter du reglene, får du stjerner, og da kommer politibåten. Med flere stjerner går den fortere. Etter et lovbrudd har du noen sekunder før politiet kommer, og flere stjerner gir kortere tid. Gjemmestedene vises som grønne G-er på kartet: Garasjen i byen, Naustet og Grotta for båt, og villaen din. Der mister politiet sporet. Nye klær i butikken fjerner også én stjerne. Kommer du langt nok unna, forsvinner stjernene. Politiet gir også opp etter en stund: 40 sekunder med én stjerne og 70 sekunder med tre. Blir du tatt, får du bot.</p>
+  <div class="hms"><b>Sjøvett (gjelder også i spillet)</b><ul>
+    <li>Det er 5 knop fartsgrense i havna i Byen.</li>
+    <li>Ikke kollider med andre båter.</li>
+    <li>Ved mann over bord: sett gassen i nøytral nær personen, så propellen ikke skader noen.</li>
+    <li>Følg med på drivstoffet. Fyll på ved bensinkaia vest på Hovedøya.</li>
+    <li>I virkeligheten lønner det seg aldri med kriminalitet.</li></ul></div>
+  <p class="small" style="margin-top:10px">PC: WASD flytt, mellomrom hopp, G skyt, T granat, F gå inn/ut, E handling, Q slå, R spark, G skyt, T granat, H horn. Dra i bildet for å se rundt. Kamera-knappen bytter mellom normal, langt, nært og 1. person. Pengene og båtene dine lagres i nettleseren.</p>
+  <h3>Din figur</h3><div class="row" style="position:static;margin-top:4px;padding:0"><button class="alt" id="hM">Mann</button><button class="alt" id="hF">Kvinne</button></div>
+  <div class="row"><button id="bGo">Spill</button><button class="alt" id="bRead">Les opp</button></div>
+</div></div>
+
+<div class="modal" id="menu" hidden><div class="card" id="menuCard"><h2 id="menuH"></h2><div id="menuB"></div>
+  <div class="row"><button class="alt" id="menuX">Lukk</button><button class="alt" id="menuRead">Les opp</button></div></div></div>
+
+<script src="lib/three.min.js"></script>
+<script>
+{
+const $=id=>document.getElementById(id);
+if(!window.THREE){$('err').hidden=false}else{
+const D=Math.PI/180,clamp=(v,a,b)=>Math.max(a,Math.min(b,v)),V3=THREE.Vector3,KN=1.9438;
+const ang=a=>Math.atan2(Math.sin(a),Math.cos(a));
+const kr=v=>Math.round(v).toLocaleString('nb-NO')+' kr';
+// ---------- verden ----------
+const ISL=[{n:'Hovedøya',x:0,z:200,r:180,h:6,pl:1},{n:'Fyrøya',x:-300,z:-300,r:40,h:14},{n:'Utposten',x:350,z:-260,r:60,h:8},{n:'Fiskeøya',x:260,z:120,r:45,h:7},
+ {n:'Hytteøya',x:-290,z:110,r:55,h:10},{n:'Smuglerbukta',x:-480,z:-60,r:50,h:12},{n:'Skjæret',x:110,z:-470,r:9,h:1.2},
+ {n:'',x:-120,z:-150,r:18,h:5},{n:'',x:160,z:-180,r:22,h:6},{n:'',x:-180,z:-430,r:26,h:7},{n:'',x:430,z:40,r:30,h:6},{n:'',x:40,z:-290,r:14,h:4},{n:'',x:-40,z:-520,r:20,h:5},{n:'',x:300,z:-480,r:24,h:6}];
+function nz(x,z){return Math.sin(x*0.071+1.3)*Math.cos(z*0.063-0.7)*0.55+Math.sin(x*0.17+z*0.13+2.1)*0.3+Math.sin(x*0.41-z*0.37)*0.15}
+function landH(x,z){let b=-30;for(const i of ISL){const dx=x-i.x,dz=z-i.z,d2=dx*dx+dz*dz,rr=i.r*1.25+20;
+  if(d2>rr*rr){const h=-0.4-(Math.sqrt(d2)-i.r*1.15)*0.45;if(h>b)b=h;continue}
+  const d=Math.sqrt(d2);let h;
+  if(i.pl){h=d<i.r-35?i.h:d<i.r?Math.max(0.12,i.h*(i.r-d)/35):-0.4-(d-i.r)*0.45}
+  else{const r=i.r*(1+0.13*nz(x*1.3,z*1.3));if(d<r){h=Math.max(0.12,i.h*Math.pow(1-(d/r)**2,0.8)*(1+0.18*nz(x*3.1,z*3.1)))}else h=-0.4-(d-r)*0.45}
+  if(h>b)b=h}return b}
+const QUAYS=[];
+function quay(name,ii,dx,dz,off,kind){const I=ISL[ii],px=-dz,pz=dx;let x=I.x+px*off,z=I.z+pz*off;
+  for(let t=0;t<400;t++){if(landH(x+dx*t,z+dz*t)<0){x+=dx*t;z+=dz*t;break}}
+  const a=dx?[x-dx*6,x+dx*18]:[x-3,x+3],b=dz?[z-dz*6,z+dz*18]:[z-3,z+3];
+  const q={name,kind,r:[Math.min(...a),Math.max(...a),Math.min(...b),Math.max(...b)],dx,dz,px,pz,end:{x:x+dx*14,z:z+dz*14},dock:{x:x+dx*12+px*6.5,z:z+dz*12+pz*6.5},dock2:{x:x+dx*12-px*6.5,z:z+dz*12-pz*6.5},land:{x:x-dx*3,z:z-dz*3}};
+  QUAYS.push(q);return q}
+const Q={byen:quay('Byen',0,0,-1,0,'hub'),butikk:quay('Båtbutikken',0,0,-1,-55,'shop'),politi:quay('Politikaia',0,0,-1,75,'police'),bensin:quay('Bensinkaia',0,-1,0,30,'fuel'),
+ fisk:quay('Fiskebruket',3,-1,0,0,'dest'),utpost:quay('Utposten',2,-1,0,10,'dest'),hytta:quay('Hytta',4,1,0,0,'dest'),fyret:quay('Fyret',1,1,0,0,'dest'),bukta:quay('Smuglerbukta',5,1,0,0,'smug')};
+const DESTS=[Q.fisk,Q.utpost,Q.hytta,Q.fyret];
+const onQuay=(x,z)=>QUAYS.find(q=>x>q.r[0]&&x<q.r[1]&&z>q.r[2]&&z<q.r[3]);
+const BLD=[];
+// ---------- scene ----------
+const cv=$('cv'),R=new THREE.WebGLRenderer({canvas:cv,antialias:true});
+R.setPixelRatio(Math.min(1.75,devicePixelRatio||1));R.shadowMap.enabled=true;R.shadowMap.type=THREE.PCFSoftShadowMap;
+R.outputEncoding=THREE.sRGBEncoding;R.toneMapping=THREE.ACESFilmicToneMapping;R.toneMappingExposure=1.08;
+const lin=h=>new THREE.Color(h).convertSRGBToLinear();
+const scene=new THREE.Scene();const FOGC=lin(0xd4e4ee);scene.fog=new THREE.Fog(FOGC,260,1350);scene.background=FOGC;
+const cam=new THREE.PerspectiveCamera(60,1,0.1,4000);
+const SUN=new V3(0.5,0.42,0.38).normalize();
+const hemi=new THREE.HemisphereLight(lin(0xdcecff),lin(0x5f5442),0.62);scene.add(hemi);
+const sun=new THREE.DirectionalLight(lin(0xfff0d6),1.35);sun.position.set(60,90,40);sun.castShadow=true;sun.shadow.mapSize.set(2048,2048);
+Object.assign(sun.shadow.camera,{left:-45,right:45,top:45,bottom:-45,near:10,far:260});scene.add(sun,sun.target);
+const M=(c,o)=>{const m=new THREE.MeshStandardMaterial(Object.assign({color:c,roughness:.7,metalness:.05},o||{}));m.color.convertSRGBToLinear();return m};
+const skyM=new THREE.ShaderMaterial({side:THREE.BackSide,depthWrite:false,fog:false,uniforms:{sunI:{value:1},sunDir:{value:SUN},top:{value:lin(0x3a78c4)},hor:{value:FOGC}},
+ vertexShader:'varying vec3 vD;void main(){vD=normalize(position);vec4 p=modelViewMatrix*vec4(position,1.);gl_Position=projectionMatrix*p;gl_Position.z=gl_Position.w*0.9999;}',
+ fragmentShader:'uniform vec3 sunDir,top,hor;uniform float sunI;varying vec3 vD;void main(){float h=max(vD.y,0.);vec3 c=mix(hor,top,pow(h,0.5));float s=max(dot(vD,sunDir),0.);c+=vec3(1.,.88,.65)*(pow(s,900.)*14.+pow(s,10.)*.22)*sunI;gl_FragColor=vec4(c,1.);\n#include <tonemapping_fragment>\n#include <encodings_fragment>\n}'});
+const sky=new THREE.Mesh(new THREE.SphereGeometry(3000,32,16),skyM);sky.renderOrder=-1;scene.add(sky);
+const starG=new THREE.BufferGeometry(),stp=[];for(let i=0;i<900;i++){const a=Math.random()*6.28,e=Math.random()*1.4+0.08;stp.push(Math.cos(a)*Math.cos(e)*2500,Math.sin(e)*2500,Math.sin(a)*Math.cos(e)*2500)}starG.setAttribute('position',new THREE.Float32BufferAttribute(stp,3));
+const starM=new THREE.PointsMaterial({color:0xffffff,size:2.2,sizeAttenuation:false,transparent:true,opacity:0,fog:false,depthWrite:false});const stars=new THREE.Points(starG,starM);stars.renderOrder=-1;scene.add(stars);
+const moon=new THREE.Mesh(new THREE.SphereGeometry(40,16,12),new THREE.MeshBasicMaterial({color:0xf4f1e0,fog:false,transparent:true,opacity:0}));scene.add(moon);
+const CLOUDS=[];
+function cloudTex(){const c=document.createElement('canvas');c.width=c.height=256;const x=c.getContext('2d');for(let i=0;i<14;i++){const px=40+Math.random()*176,py=90+Math.random()*80,r=30+Math.random()*50;const g=x.createRadialGradient(px,py,0,px,py,r);g.addColorStop(0,'rgba(255,255,255,.9)');g.addColorStop(1,'rgba(255,255,255,0)');x.fillStyle=g;x.fillRect(0,0,256,256)}const t=new THREE.CanvasTexture(c);t.encoding=THREE.sRGBEncoding;return t}
+for(let i=0;i<22;i++){const s=new THREE.Sprite(new THREE.SpriteMaterial({map:cloudTex(),transparent:true,opacity:.85,depthWrite:false,fog:false}));CLOUDS.push(s);const a=Math.random()*6.28,d=500+Math.random()*900;s.position.set(Math.cos(a)*d,180+Math.random()*160,Math.sin(a)*d-80);s.scale.set(260+Math.random()*200,130+Math.random()*80,1);scene.add(s)}
+function bx(x0,x1,y0,y1,z0,z1,m,p,ns){const o=new THREE.Mesh(new THREE.BoxGeometry(x1-x0,y1-y0,z1-z0),m);o.position.set((x0+x1)/2,(y0+y1)/2,(z0+z1)/2);o.castShadow=!ns;o.receiveShadow=true;p.add(o);return o}
+function sprite(t,col,w){const c=document.createElement('canvas');c.width=512;c.height=128;const x=c.getContext('2d');x.font='bold 60px sans-serif';x.textAlign='center';x.textBaseline='middle';x.lineWidth=10;x.strokeStyle='rgba(0,0,0,.8)';x.strokeText(t,256,68);x.fillStyle=col||'#fff';x.fillText(t,256,68);
+  const tx=new THREE.CanvasTexture(c);tx.encoding=THREE.sRGBEncoding;const s=new THREE.Sprite(new THREE.SpriteMaterial({map:tx}));s.scale.set(w||12,(w||12)/4,1);return s}
+const TX0=-640,TZ0=-640,TSZ=1280,TN=256;
+const dData=new Uint8Array((TN+1)*(TN+1)*4);
+for(let j=0;j<=TN;j++)for(let i=0;i<=TN;i++){const h=landH(TX0+i*TSZ/TN,TZ0+j*TSZ/TN),k=(j*(TN+1)+i)*4;dData[k]=clamp(-h/12,0,1)*255;dData[k+3]=255}
+const dTex=new THREE.DataTexture(dData,TN+1,TN+1,THREE.RGBAFormat);dTex.magFilter=dTex.minFilter=THREE.LinearFilter;dTex.needsUpdate=true;
+const WU=THREE.UniformsUtils.merge([THREE.UniformsLib.fog,{amp:{value:1},lightF:{value:1},t:{value:0},sunDir:{value:SUN},deep:{value:lin(0x0f4a6e)},mid:{value:lin(0x1f7896)},shal:{value:lin(0x4fc0c0)},skyH:{value:FOGC},skyT:{value:lin(0x3a78c4)},dTex:{value:dTex},op:{value:0}}]);
+const WV='uniform float t,amp;varying vec3 vW;varying float vH;\n#include <fog_pars_vertex>\nvoid main(){vec3 p=position;vec4 w0=modelMatrix*vec4(p,1.);float x=w0.x,z=w0.z;float h=amp*(0.16*sin(x*0.13+t*1.1)+0.11*sin(z*0.19-t*1.4)+0.05*sin((x+z)*0.37+t*2.2));w0.y+=h;vH=h;vW=w0.xyz;vec4 mvPosition=viewMatrix*w0;gl_Position=projectionMatrix*mvPosition;\n#include <fog_vertex>\n}';
+const WF='uniform float t,op,amp,lightF;uniform vec3 sunDir,deep,mid,shal,skyH,skyT;uniform sampler2D dTex;varying vec3 vW;varying float vH;\n#include <fog_pars_fragment>\nvoid main(){float x=vW.x,z=vW.z;'
+ +'float dx=0.0208*cos(x*0.13+t*1.1)+0.0185*cos((x+z)*0.37+t*2.2),dz=0.0209*cos(z*0.19-t*1.4)+0.0185*cos((x+z)*0.37+t*2.2);'
+ +'dx*=amp;dz*=amp;dx+=0.035*sin(x*1.7+z*0.6+t*3.1)+0.025*sin(x*3.3-z*2.1-t*4.)+0.012*sin(x*7.1+z*5.3+t*6.);dz+=0.035*cos(z*1.9-x*0.5+t*2.7)+0.025*cos(z*3.1+x*2.3+t*3.6)+0.012*cos(z*6.7-x*4.9+t*5.5);'
+ +'vec3 n=normalize(vec3(-dx,1.,-dz));vec3 v=normalize(cameraPosition-vW);float fr=0.02+0.98*pow(1.-max(dot(n,v),0.),5.);vec3 r=reflect(-v,n);'
+ +'vec2 uv=vec2((x-('+TX0+'.))/'+TSZ+'.,(z-('+TZ0+'.))/'+TSZ+'.)*('+TN+'./'+(TN+1)+'.)+0.5/'+(TN+1)+'.;float dp=texture2D(dTex,uv).r*12.;if(uv.x<0.||uv.x>1.||uv.y<0.||uv.y>1.)dp=12.;'
+ +'vec3 base=mix(shal,mid,smoothstep(0.,4.,dp));base=mix(base,deep,smoothstep(4.,12.,dp));base*=(0.9+vH*0.6)*lightF;'
+ +'vec3 sky=mix(skyH,skyT,clamp(r.y*1.6,0.,1.));vec3 col=mix(base,sky,fr*0.9);float sp=pow(max(dot(r,sunDir),0.),220.)*4.+pow(max(dot(r,sunDir),0.),24.)*0.12;col+=vec3(1.,.93,.8)*sp*lightF;'
+ +'float fo=(1.-smoothstep(0.15,1.3,dp))*(0.55+0.45*sin(t*1.7-dp*7.+(x+z)*0.21))+smoothstep(0.13,0.2,vH)*0.15;col=mix(col,vec3(0.95)*(0.25+0.75*lightF),clamp(fo,0.,1.)*0.85);'
+ +'float a=mix(0.5,0.93,smoothstep(0.,5.,dp))+fr*0.2+fo*0.5;gl_FragColor=vec4(col,max(clamp(a,0.,1.),op));\n#include <tonemapping_fragment>\n#include <encodings_fragment>\n#include <fog_fragment>\n}';
+const wMat=new THREE.ShaderMaterial({uniforms:WU,vertexShader:WV,fragmentShader:WF,transparent:true,fog:true,depthWrite:false});
+const WG=new THREE.PlaneGeometry(TSZ,TSZ,200,200);WG.rotateX(-Math.PI/2);WG.translate(TX0+TSZ/2,0,TZ0+TSZ/2);
+const water=new THREE.Mesh(WG,wMat);water.renderOrder=1;scene.add(water);
+const oMat=wMat.clone();oMat.uniforms=WU;const oU=THREE.UniformsUtils.clone(WU);oU.op.value=1;oU.dTex.value=dTex;oMat.uniforms=oU;oMat.transparent=false;oMat.depthWrite=true;
+for(const [x0,x1,z0,z1] of [[-6000,6000,-6000,TZ0],[-6000,6000,TZ0+TSZ,6000],[-6000,TX0,TZ0,TZ0+TSZ],[TX0+TSZ,6000,TZ0,TZ0+TSZ]]){const g=new THREE.PlaneGeometry(x1-x0,z1-z0,8,8);g.rotateX(-Math.PI/2);g.translate((x0+x1)/2,0,(z0+z1)/2);scene.add(new THREE.Mesh(g,oMat))}
+let AMP=1;function waveH(x,z,t){return AMP*(0.16*Math.sin(x*0.13+t*1.1)+0.11*Math.sin(z*0.19-t*1.4)+0.05*Math.sin((x+z)*0.37+t*2.2))}
+const mRock=M(0x7a766c,{roughness:1}),mGr=M(0x6c8a45,{roughness:1}),mTree=M(0x2f5a2a);
+const world=new THREE.Group();scene.add(world);
+{const tg=new THREE.PlaneGeometry(TSZ,TSZ,TN,TN);tg.rotateX(-Math.PI/2);tg.translate(TX0+TSZ/2,0,TZ0+TSZ/2);const tp=tg.attributes.position,cols=new Float32Array(tp.count*3);
+  const cSea=lin(0x9b8f68),cSand=lin(0xdcc895),cGr=lin(0x5f8a3c),cGr2=lin(0x88a550),cRock=lin(0x8e8a82),cRock2=lin(0x66625c),tc=new THREE.Color();
+  for(let k=0;k<tp.count;k++){const x=tp.getX(k),z=tp.getZ(k),h=Math.max(-14,landH(x,z));tp.setY(k,h);
+    if(h>-1){const sl=Math.abs(landH(x+2.5,z)-landH(x-2.5,z))+Math.abs(landH(x,z+2.5)-landH(x,z-2.5)),n=nz(x*2.7,z*2.7);
+      if(h<0.9)tc.copy(cSand);else if(sl>1.5||h>10.5)tc.copy(cRock).lerp(cRock2,0.5+0.5*n);else tc.copy(cGr).lerp(cGr2,0.5+0.5*n);if(h>=0.9&&h<1.6&&sl<1.5)tc.lerp(cSand,(1.6-h)/0.7*0.6)}
+    else tc.copy(cSea).multiplyScalar(clamp(1+h*0.03,0.55,1));
+    cols[k*3]=tc.r;cols[k*3+1]=tc.g;cols[k*3+2]=tc.b}
+  tg.setAttribute('color',new THREE.BufferAttribute(cols,3));tg.computeVertexNormals();
+  const ter=new THREE.Mesh(tg,new THREE.MeshStandardMaterial({vertexColors:true,roughness:.95}));ter.receiveShadow=true;world.add(ter)}
+{let seed=7;const rnd=()=>{seed=(seed*16807)%2147483647;return seed/2147483647};const TR=[],RK=[];
+  for(let n=0;n<9000&&TR.length<900;n++){const i=ISL[Math.floor(rnd()*ISL.length)],a=rnd()*6.28,d=Math.sqrt(rnd())*i.r*1.05,x=i.x+Math.cos(a)*d,z=i.z+Math.sin(a)*d,h=landH(x,z);
+    if(h<1.4||h>12)continue;if(i.pl&&(Math.hypot(x,z-200)<112||z<40))continue;if(QUAYS.some(q=>Math.hypot(q.end.x-x,q.end.z-z)<28))continue;
+    const sl=Math.abs(landH(x+2,z)-landH(x-2,z))+Math.abs(landH(x,z+2)-landH(x,z-2));if(sl>1.3)continue;TR.push([x,h,z,0.7+rnd()*0.8,rnd()])}
+  for(let n=0;n<4000&&RK.length<260;n++){const i=ISL[Math.floor(rnd()*ISL.length)],a=rnd()*6.28,d=i.r*(0.95+rnd()*0.2),x=i.x+Math.cos(a)*d,z=i.z+Math.sin(a)*d,h=landH(x,z);if(h>-0.9&&h<0.8&&!QUAYS.some(q=>Math.hypot(q.end.x-x,q.end.z-z)<30))RK.push([x,h,z,0.4+rnd()*1.6,rnd()*6])}
+  const trunk=new THREE.InstancedMesh(new THREE.CylinderGeometry(0.22,0.35,2.4,6),M(0x5a4230),TR.length),crown=new THREE.InstancedMesh(new THREE.ConeGeometry(1.9,5.2,8),M(0xffffff,{roughness:.9}),TR.length),crown2=new THREE.InstancedMesh(new THREE.ConeGeometry(1.4,3.6,8),M(0xffffff,{roughness:.9}),TR.length);
+  const m4=new THREE.Matrix4(),q4=new THREE.Quaternion(),s4=new V3(),p4=new V3(),cc=new THREE.Color();
+  TR.forEach(([x,h,z,s,c],i)=>{s4.set(s,s,s);p4.set(x,h+1.1*s,z);m4.compose(p4,q4,s4);trunk.setMatrixAt(i,m4);p4.set(x,h+4.2*s,z);m4.compose(p4,q4,s4);crown.setMatrixAt(i,m4);p4.set(x,h+6.4*s,z);m4.compose(p4,q4,s4);crown2.setMatrixAt(i,m4);
+    cc.copy(lin(c<0.6?0x2f5a2a:0x3f6e2e)).multiplyScalar(0.8+c*0.4);crown.setColorAt(i,cc);crown2.setColorAt(i,cc)});
+  for(const o of [trunk,crown,crown2]){o.castShadow=true;o.receiveShadow=true;world.add(o)}
+  const rock=new THREE.InstancedMesh(new THREE.DodecahedronGeometry(1,0),M(0x77736c,{roughness:1}),RK.length);
+  RK.forEach(([x,h,z,s,r],i)=>{q4.setFromAxisAngle(new V3(0.3,1,0.2).normalize(),r);s4.set(s*1.3,s*0.7,s);p4.set(x,h,z);m4.compose(p4,q4,s4);rock.setMatrixAt(i,m4)});rock.castShadow=true;world.add(rock)}
+for(const i of ISL)if(i.n&&!i.pl){const s=sprite(i.n,'#fff',18);s.position.set(i.x,i.h+10,i.z);world.add(s)}
+// by på Hovedøya
+const ring=new THREE.Mesh(new THREE.RingGeometry(92,100,96),M(0x45474b,{roughness:.95}));ring.rotation.x=-Math.PI/2;ring.position.set(0,6.03,200);world.add(ring);
+bx(-4,4,6.0,6.06,55,100,M(0x45474b,{roughness:.95}),world,true);
+const HC=[0xc0392b,0xf0e6d0,0xe2b93b,0x7aa0c4,0xffffff];
+const SHOPS=[{n:'Kiosken',type:'shop',r:[14,26,62,74],door:{x:12.5,z:68},col:0xd35400},{n:'Matbutikken',type:'shop',r:[-28,-14,78,92],door:{x:-12.5,z:85},col:0x27ae60},
+ {n:'Banken',type:'bank',r:[30,46,76,90],door:{x:28.5,z:83},col:0x1f3a93},{n:'Treningssenteret',type:'gym',r:[-58,-44,70,84],door:{x:-42.5,z:77},col:0xc0392b},
+ {n:'Klesbutikken',type:'clothes',r:[30,42,120,132],door:{x:28.5,z:126},col:0x8e44ad},{n:'Elektro',type:'elec',r:[-40,-28,120,132],door:{x:-26.5,z:126},col:0x2980b9},
+ {n:'Sportsbutikken',type:'sport',r:[10,22,150,162],door:{x:8.5,z:156},col:0x16a085},
+ {n:'Politistasjonen',type:'police',r:[56,74,96,112],door:{x:54.5,z:104},col:0x1f4fbf},{n:'Kinoen',type:'cinema',r:[-80,-62,100,118],door:{x:-60.5,z:109},col:0x6c1d45},
+ {n:'Sentralbanken',type:'central',r:[-50,-30,198,216],door:{x:-28.5,z:207},col:0x8a7a3a,big:true},{n:'Gullsmeden',type:'gold',r:[104,118,206,218],door:{x:102.5,z:212},col:0xd4af37},
+ {n:'Bensinstasjonen',type:'gas',r:[-118,-104,196,210],door:{x:-102.5,z:203},col:0xd22b1f},{n:'Spillbutikken',type:'games',r:[-8,6,310,322],door:{x:-9.5,z:316},col:0x16a0c5},
+ {n:'Biblioteket',type:'library',r:[62,78,150,166],door:{x:60.5,z:158},col:0x7f6a4d},{n:'Restaurant Måken',type:'rest',r:[-22,-8,165,179],door:{x:-6.5,z:172},col:0x34495e}];
+const PARK={r:[36,58,140,160],door:{x:34.5,z:150},n:'Parkeringshuset',type:'park'};
+const MIL={r:[40,58,214,230]};BLD.push(MIL.r);
+const HPAD={x:-30,z:235,r:[-40,-20,225,245]};BLD.push(HPAD.r);
+for(const [q,n,col] of [[Q.utpost,'Sparebanken Øst',0x2e86c1],[Q.fisk,'Fiskerbanken',0x117a65]]){const x=q.land.x-q.dx*14,z=q.land.z-q.dz*14;SHOPS.push({n,type:'bank',r:[x-6,x+6,z-6,z+6],door:{x:x+q.dx*7.5,z:z+q.dz*7.5},col})}
+for(const sh of SHOPS)BLD.push(sh.r);BLD.push(PARK.r);BLD.push([-70,-50,142,158]);
+const winC=document.createElement('canvas');winC.width=winC.height=128;{const x=winC.getContext('2d');x.fillStyle='#fff';x.fillRect(0,0,128,128);for(let i=0;i<2;i++)for(let j=0;j<2;j++){x.fillStyle='#2a3d52';x.fillRect(18+i*64,22+j*64,30,34);x.fillStyle='#fff';x.fillRect(31+i*64,22+j*64,4,34);x.fillRect(18+i*64,37+j*64,30,4)}}
+const WINM=[];const winE=document.createElement('canvas');winE.width=winE.height=128;{const x=winE.getContext('2d');x.fillStyle='#000';x.fillRect(0,0,128,128);for(let i=0;i<2;i++)for(let j=0;j<2;j++){x.fillStyle=Math.random()<0.7?'#ffcf70':'#000';x.fillRect(18+i*64,22+j*64,30,34)}}
+function winMat(col,w,h){const m=M(col,{map:winTex(w,h)});const e=new THREE.CanvasTexture(winE);e.encoding=THREE.sRGBEncoding;e.wrapS=e.wrapT=THREE.RepeatWrapping;e.repeat.copy(m.map.repeat);m.emissiveMap=e;m.emissive=new THREE.Color(0xffc870);m.emissiveIntensity=0;WINM.push(m);return m}
+function winTex(w,h){const t=new THREE.CanvasTexture(winC);t.encoding=THREE.sRGBEncoding;t.wrapS=t.wrapT=THREE.RepeatWrapping;t.repeat.set(Math.max(1,Math.round(w/3.2)),Math.max(1,Math.round(h/3)));return t}
+for(let i=0;i<26;i++){let x,z,ok=false;for(let t=0;t<30&&!ok;t++){x=-120+Math.random()*240;z=60+Math.random()*260;const d=Math.hypot(x,z-200);ok=d<138&&(d<85||d>108)&&Math.abs(x)>8&&!BLD.some(b=>x>b[0]-14&&x<b[1]+14&&z>b[2]-14&&z<b[3]+14)}
+  if(!ok)continue;const w=7+Math.random()*5,l=8+Math.random()*6,h=5+Math.random()*7;bx(x-w/2,x+w/2,6,6+h,z-l/2,z+l/2,winMat(HC[i%5],Math.max(w,l),h),world);
+  const rf=new THREE.Mesh(new THREE.ConeGeometry(Math.max(w,l)*0.75,3.5,4),M(0x2b2b2b));rf.rotation.y=Math.PI/4;rf.scale.set(w/Math.max(w,l),1,l/Math.max(w,l));rf.position.set(x,6+h+1.75,z);world.add(rf);BLD.push([x-w/2,x+w/2,z-l/2,z+l/2])}
+BLD.splice(BLD.indexOf(PARK.r),1);BLD.splice(BLD.indexOf(HPAD.r),1);
+
+const beam=new THREE.Mesh(new THREE.ConeGeometry(14,160,20,1,true),new THREE.MeshBasicMaterial({color:0xfff2b0,transparent:true,opacity:0,side:THREE.DoubleSide,depthWrite:false,blending:THREE.AdditiveBlending,fog:false}));beam.geometry.translate(0,-80,0);beam.rotation.z=Math.PI/2;const beamG=new THREE.Group();beamG.add(beam);scene.add(beamG);
+const lh=new THREE.Group();world.add(lh);lh.position.set(-300,landH(-300,-300),-300);{const a=new THREE.Mesh(new THREE.CylinderGeometry(1.4,2,12,16),M(0xffffff));a.position.y=6;lh.add(a);const b=new THREE.Mesh(new THREE.CylinderGeometry(1.45,1.45,2,16),M(0xc0392b));b.position.y=8;lh.add(b)}
+// kaier
+const mWood=M(0x8a6e4e,{roughness:.9});
+for(const q of QUAYS){bx(q.r[0],q.r[1],-2,1.3,q.r[2],q.r[3],mWood,world);const s=sprite(q.name,q.kind==='police'?'#7cc4ff':q.kind==='smug'?'#ff9a7a':'#ffd23f',14);s.position.set(q.r[0]/2+q.r[1]/2,9,q.r[2]/2+q.r[3]/2);world.add(s)}
+bx(-75-6,-75+6,1.3,4,Q.politi.land.z-14,Q.politi.land.z-6,M(0x2a62d6),world);
+{const p=Q.bensin;const t=new THREE.Group();world.add(t);t.position.set(p.end.x,1.3,p.end.z);bx(-1,1,0,2,-0.6,0.6,M(0xd22b1f),t);}
+// markører
+function marker(col){const g=new THREE.Group();const c=new THREE.Mesh(new THREE.CylinderGeometry(5,5,6,24,1,true),new THREE.MeshBasicMaterial({color:col,transparent:true,opacity:.28,side:THREE.DoubleSide,depthWrite:false}));c.position.y=3;g.add(c);
+  const a=new THREE.Mesh(new THREE.ConeGeometry(1.2,2.2,4),new THREE.MeshBasicMaterial({color:col}));a.rotation.x=Math.PI;a.position.y=10;g.add(a);scene.add(g);g.visible=false;return g}
+const mkGoal=marker(0xffd23f),mkHub=marker(0x3fbf6a);mkHub.visible=true;mkHub.position.set(Q.byen.end.x,1.3,Q.byen.end.z);mkHub.scale.set(0.5,0.5,0.5);
+// ---------- folk og kjøretøy ----------
+const SKIN=[0xf1c9a5,0xe0b090,0xc68b59,0x8d5524,0xf6d7c3],HAIRC=[0x3b2a1a,0x111111,0x8b5a2b,0xd9b26b,0xa0522d,0xe8d49a,0x6b3e26];
+function person(col,o){o=o||{};const rnd=a=>a[Math.floor(Math.random()*a.length)];const g=new THREE.Group();const legs=[];const pants=M(o.pants||rnd([0x23324e,0x2d2d2d,0x4a3b2a,0x34495e,0x1f3a5f]));
+  for(const z of [-0.12,0.12]){const l=new THREE.Group();l.position.set(0,0.85,z);bx(-0.09,0.09,-0.85,0,-0.08,0.08,pants,l);g.add(l);legs.push(l)}
+  bx(-0.15,0.15,0.85,1.45,-0.24,0.24,M(col),g);const skin=o.skin||rnd(SKIN);const h=new THREE.Mesh(new THREE.SphereGeometry(0.14,12,8),M(skin));h.position.y=1.62;g.add(h);
+  for(const z of [-0.05,0.05]){const e=new THREE.Mesh(new THREE.SphereGeometry(0.025,6,5),M(0x111111));e.position.set(0.125,1.66,z);g.add(e)}
+  const nose=new THREE.Mesh(new THREE.SphereGeometry(0.03,6,5),M(skin));nose.position.set(0.145,1.61,0);g.add(nose);
+  const hm=M(o.hair||rnd(HAIRC));const hair=new THREE.Mesh(new THREE.SphereGeometry(0.145,12,8,0,Math.PI*2,0,Math.PI/2),hm);hair.position.set(-0.01,1.64,0);hair.rotation.z=0.35;g.add(hair);
+  legs.forEach(l=>bx(-0.08,0.16,-0.9,-0.82,-0.07,0.07,M(0x222222),l,true));
+  const arms=[];for(const z of [-0.3,0.3]){const a=new THREE.Group();a.position.set(0,1.42,z);bx(-0.06,0.06,-0.6,0,-0.06,0.06,M(col),a);g.add(a);arms.push(a)}
+  const fem=[];const longH=bx(-0.2,-0.04,1.22,1.72,-0.15,0.15,hm,g,true);fem.push(longH);const side1=bx(-0.12,0.06,1.3,1.66,-0.16,-0.12,hm,g,true),side2=bx(-0.12,0.06,1.3,1.66,0.12,0.16,hm,g,true);fem.push(side1,side2);
+  const tail=new THREE.Mesh(new THREE.CylinderGeometry(0.05,0.03,0.35,8),hm);tail.position.set(-0.2,1.5,0);tail.rotation.z=-0.4;g.add(tail);
+  const sk=new THREE.Mesh(new THREE.CylinderGeometry(0.2,0.32,0.5,12),M(o.skirt||rnd([0xc0392b,0x8e44ad,0x2980b9,0x16a085,0x2c3e50,0xd35400,col])));sk.position.y=0.66;g.add(sk);fem.push(sk);
+  g.userData.fem=fem;g.userData.tail=tail;g.userData.legs=legs;g.userData.arms=arms;g.traverse(o2=>{if(o2.isMesh)o2.castShadow=true});
+  setFem(g,!!o.fem,o.style);const sc=o.scale||(0.92+Math.random()*0.16);g.scale.setScalar(sc);scene.add(g);return g}
+function setFem(g,on,style){const st=style===undefined?Math.floor(Math.random()*3):style;g.userData.fem.forEach((m,i)=>{m.visible=on&&(i<3?st!==1:st!==2)});g.userData.tail.visible=on&&st===1;g.userData.isFem=on}
+const BT={sjekte:{name:'Sjekte',price:0,max:6.4,thr:1.7,col:0x9b6a43,sc:0.75,fuelUse:0.0022,desc:'Liten trebåt. Rolig og sparsom, ca. 12 knop.'},
+ arbeid:{name:'Arbeidsbåt',price:3500,max:16.5,thr:3.8,col:0xf4f4f4,sc:1,fuelUse:0.0035,desc:'7,5 m med påhengsmotor, ca. 32 knop. Bra til frakt og taxi.'},
+ rib:{name:'RIB',price:9000,max:28.5,thr:6.8,col:0x2f3338,sc:1.05,fuelUse:0.0055,desc:'Rask gummibåt, ca. 55 knop. Raskere enn politiet.'},
+ sport:{name:'Sportsbåt Komet',price:30000,max:37,thr:10,col:0xd4af37,sc:1.12,fuelUse:0.008,desc:'Gullfarget racer, ca. 72 knop. Ingen tar deg igjen. +300 kulhet.'}};
+function mkBoat(col,sc,kind){const g=new THREE.Group();const sh=new THREE.Shape();sh.moveTo(-3.75,-1.3);sh.lineTo(1.2,-1.4);sh.quadraticCurveTo(3.2,-1.2,3.85,0);sh.quadraticCurveTo(3.2,1.2,1.2,1.4);sh.lineTo(-3.75,1.3);sh.lineTo(-3.75,-1.3);
+  const hg=new THREE.ExtrudeGeometry(sh,{depth:1.1,bevelEnabled:true,bevelThickness:0.15,bevelSize:0.12,bevelSegments:2});hg.rotateX(-Math.PI/2);hg.translate(0,-0.55,0);
+  const h=new THREE.Mesh(hg,M(col,{roughness:.45}));h.castShadow=true;g.add(h);bx(-3.5,3,0.5,0.56,-1.2,1.2,M(0xd8d2c4,{roughness:.9}),g,true);
+  if(kind==='sport'){bx(-1.2,0.6,0.56,1.15,-0.75,0.75,M(0x111111),g);bx(0.6,1.0,0.56,1.3,-0.8,0.8,M(0x9cc5da,{transparent:true,opacity:.5}),g,true)}
+  else if(kind==='rib'){for(const z of [-1.35,1.35]){const t=new THREE.Mesh(new THREE.CylinderGeometry(0.38,0.38,6.6,12),M(0x3d4249));t.rotation.z=Math.PI/2;t.position.set(-0.2,0.55,z);g.add(t)}bx(-0.6,0.4,0.56,1.4,-0.4,0.4,M(0x222222),g)}
+  else if(kind==='police'){bx(-1.5,1,0.56,2.1,-0.95,0.95,M(0xf0f0f0),g);bx(-1.52,1.02,1.2,1.5,-0.97,0.97,M(0x2a62d6),g,true);bx(-1.5,1.0,1.5,1.8,-0.97,0.97,M(0xf2c40f),g,true)}
+  else if(kind==='sjekte'){bx(-1,0.2,0.56,1.3,-0.6,0.6,M(0xe8e0cc),g)}
+  else{bx(-0.2,1.0,0.56,1.55,-0.55,0.55,M(0xe8e8e8),g)}
+  bx(-4.2,-3.6,0.3,1.2,-0.3,0.3,M(0x1c1c1c),g);g.scale.setScalar(sc||1);scene.add(g);return g}
+const boats=[];
+function addBoat(type,x,z,psi,extra){const t=BT[type]||{max:14,thr:3.4,col:0xf0f0f0,sc:1.15},b=Object.assign({type,x,z,psi,u:0,v:0,r:0,thrIn:0,rud:0,fuel:1,t,mesh:mkBoat(t.col,t.sc,type)},extra||{});boats.push(b);return b}
+const police=addBoat('police',Q.politi.dock.x,Q.politi.dock.z,-Math.PI/2,{police:true,t:{max:14,thr:4,sc:1.15}});
+police.light=new THREE.Mesh(new THREE.SphereGeometry(0.25,10,8),new THREE.MeshBasicMaterial({color:0x2266ff}));police.light.position.set(-0.2,2.4,0);police.mesh.add(police.light);
+const NPCR=[[[-60,-60],[200,-60],[200,-330],[-60,-330]],[[-200,-120],[-420,-200],[-380,-380],[-150,-300]],[[120,-80],[460,-110],[480,-380],[200,-400],[90,-250]]];
+const npcs=NPCR.map((rt,i)=>addBoat('npc'+i,rt[0][0],rt[0][1],0,{npc:true,route:rt,wi:1,t:{max:8,thr:1.8,col:[0xd23a2a,0x2a8fd6,0xe0b02a][i],sc:1.1}}));
+npcs.forEach((b,i)=>{scene.remove(b.mesh);b.mesh=mkBoat([0xd23a2a,0x2a8fd6,0xe0b02a][i],1.2,'npc')});
+// bil
+const carStart={x:0,z:64,psi:Math.PI/2};
+const myCar={x:carStart.x,z:carStart.z,psi:carStart.psi,v:0,mesh:new THREE.Group()};scene.add(myCar.mesh);let car=myCar;
+scene.remove(myCar.mesh);myCar.mesh=mkCar(0xe0491f);
+for(const sh of SHOPS){const r=sh.r,y0=landH((r[0]+r[1])/2,(r[2]+r[3])/2),hh=sh.big?12:4.5;bx(r[0],r[1],y0-3,y0+hh,r[2],r[3],winMat(sh.big?0xe8e2d0:0xece6da,12,hh),world);bx(r[0]-0.4,r[1]+0.4,y0+hh,y0+hh+0.5,r[2]-0.4,r[3]+0.4,M(sh.col),world);
+  if(sh.big){for(let z=r[2]+1.5;z<r[3];z+=3)bx(r[1]+0.3,r[1]+1.1,y0,y0+11,z-0.4,z+0.4,M(0xf2efe6),world);const roof=new THREE.Mesh(new THREE.ConeGeometry(14,4,4),M(0x6b5a2a));roof.rotation.y=Math.PI/4;roof.scale.set(1,1,0.75);roof.position.set((r[0]+r[1])/2,y0+14.5,(r[2]+r[3])/2);world.add(roof)}
+  const sx=sh.door.x,sz=sh.door.z;const sg=sprite(sh.n.toUpperCase(),sh.big?'#ffd23f':'#fff',sh.big?14:9);sg.position.set(sx,y0+hh+2,sz);world.add(sg);
+  const d=new THREE.Mesh(new THREE.RingGeometry(0.9,1.2,24),new THREE.MeshBasicMaterial({color:0x3fbf6a,side:THREE.DoubleSide}));d.rotation.x=-Math.PI/2;d.position.set(sh.door.x,landH(sh.door.x,sh.door.z)+0.06,sh.door.z);world.add(d);sh.cool=0}
+const JOB={x:6,z:58};{const g=new THREE.Group();world.add(g);g.position.set(JOB.x,6,JOB.z);bx(-0.1,0.1,0,2.4,-1.2,-1.0,M(0x555555),g);bx(-0.1,0.1,0,2.4,1.0,1.2,M(0x555555),g);bx(-0.12,0.12,1.2,2.4,-1.2,1.2,M(0x3a6b3a),g);const sp=sprite('JOBBTAVLE','#7dff9a',7);sp.position.y=3.4;g.add(sp)}
+const OLA=person(0xf1c40f,{hair:0xd5d5d5,skin:0xf1c9a5,pants:0x2c3e50,scale:1.02});{const hat=new THREE.Mesh(new THREE.ConeGeometry(0.26,0.22,12),M(0xf1c40f));hat.position.y=1.82;OLA.add(hat);const sp=sprite('OLA (fisker)','#ffd23f',5);sp.position.y=2.6;OLA.add(sp)}
+OLA.position.set(Q.hytta.end.x,1.3,Q.hytta.end.z+1.8);OLA.rotation.y=Math.PI;
+const KARI=person(0xc0392b,{fem:true,style:0,hair:0x8b5a2b,skirt:0x2c3e50,scale:1});{const sp=sprite('KARI (journalist)','#ffd23f',6);sp.position.y=2.6;KARI.add(sp)}
+const STALLS=[{n:'Fiskeboden',type:'fish',x:12,z:36,col:0x2a62d6},{n:'Isboden',type:'ice',x:-12,z:36,col:0xff6fa8},{n:'Suvenirboden',type:'souv',x:Q.fisk.land.x+4,z:Q.fisk.land.z+6,col:0xf1c40f},{n:'Pølseboden',type:'hotdog',x:Q.utpost.land.x+4,z:Q.utpost.land.z+6,col:0xe67e22}];
+for(const st of STALLS){const g=new THREE.Group();world.add(g);const y=landH(st.x,st.z);g.position.set(st.x,y,st.z);bx(-1.6,1.6,0,1.1,-0.9,0.9,M(0x8a6e4e),g);for(const [x,z] of [[-1.5,-0.8],[1.5,-0.8],[-1.5,0.8],[1.5,0.8]])bx(x-0.05,x+0.05,1.1,2.4,z-0.05,z+0.05,M(0xdddddd),g,true);
+  for(let i=0;i<6;i++)bx(-1.8+i*0.6,-1.2+i*0.6,2.4,2.55,-1.1,1.1,M(i%2?0xffffff:st.col),g);const sp=sprite(st.n.toUpperCase(),'#fff',8);sp.position.set(0,3.6,0);g.add(sp);st.cool=0}
+{const g=new THREE.Group();world.add(g);const r=PARK.r;for(let f=0;f<3;f++){bx(r[0],r[1],6+f*3,6.25+f*3,r[2],r[3],M(0x9a9a96),g);bx(r[0],r[1],6.25+f*3,7.1+f*3,r[2]-0.1,r[2]+0.1,M(0xb8b8b2),g,true);bx(r[0],r[1],6.25+f*3,7.1+f*3,r[3]-0.1,r[3]+0.1,M(0xb8b8b2),g,true)}
+  for(let x=r[0]+1;x<r[1];x+=6.5)for(const z of [r[2]+0.5,r[3]-0.5])bx(x-0.3,x+0.3,6,15,z-0.3,z+0.3,M(0x8a8a86),g);const sp=sprite('P-HUS','#fff',8);sp.position.set(r[0]-0.5,16,150);g.add(sp);
+  const pk=new THREE.Mesh(new THREE.PlaneGeometry(2.4,2.4),new THREE.MeshBasicMaterial({map:(()=>{const c=document.createElement('canvas');c.width=c.height=64;const x=c.getContext('2d');x.fillStyle='#1f4fbf';x.fillRect(0,0,64,64);x.fillStyle='#fff';x.font='bold 50px sans-serif';x.textAlign='center';x.fillText('P',32,50);const t=new THREE.CanvasTexture(c);t.encoding=THREE.sRGBEncoding;return t})()}));pk.position.set(r[0]-0.2,12,150);pk.rotation.y=-Math.PI/2;g.add(pk)}
+// hinder man kan hoppe over
+const OBS=[];function obs(x0,x1,z0,z1,h,col){const y=landH((x0+x1)/2,(z0+z1)/2);OBS.push([x0,x1,z0,z1,y+h]);bx(x0,x1,y,y+h,z0,z1,M(col),world)}
+for(const sh of SHOPS){const d=sh.door,side=sh.r[0]<0?1:-1;obs(d.x+side*2.5-0.3,d.x+side*2.5+0.3,d.z+3,d.z+5,0.5,0x7a5a3a)}
+for(const st of STALLS)OBS.push([st.x-1.6,st.x+1.6,st.z-0.9,st.z+0.9,landH(st.x,st.z)+1.1]);
+for(let i=0;i<8;i++)obs(-72+i*2.6,-70+i*2.6,139.4,140.2,1.0,0x2f6b2a);
+for(let i=0;i<6;i++){const q=Q.byen;obs(q.end.x-2.4+(i%2)*1.2,q.end.x-1.4+(i%2)*1.2,q.end.z+4+Math.floor(i/2)*1.4,q.end.z+5+Math.floor(i/2)*1.4,0.9,0xb07a3a)}
+for(let i=0;i<5;i++)obs(50,52,92+i*3.2,93+i*3.2,0.8,0xcfcfc9);
+function groundAt(x,z,y){let g=Math.max(landH(x,z),onQuay(x,z)?1.3:-1.15);for(const o of OBS)if(x>o[0]&&x<o[1]&&z>o[2]&&z<o[3]&&y>=o[4]-0.3)g=Math.max(g,o[4]);return g}
+function obsBlock(x,z,y){return OBS.some(o=>x>o[0]-0.25&&x<o[1]+0.25&&z>o[2]-0.25&&z<o[3]+0.25&&y<o[4]-0.3)}
+function freeSpot(){for(let i=0;i<60;i++){const a=Math.random()*6.28,dd=Math.random()*130,x=Math.cos(a)*dd,z=200+Math.sin(a)*dd;if(z<58)continue;if(BLD.some(b=>x>b[0]-1.5&&x<b[1]+1.5&&z>b[2]-1.5&&z<b[3]+1.5))continue;return{x,z}}return{x:0,z:120}}
+const VILLA={x:-60,z:150,r:[-70,-50,142,158]};
+{const v=new THREE.Group();world.add(v);bx(-70,-50,6,12,142,158,winMat(0xf7f4ee,20,6),v);bx(-71,-49,12,12.6,141,159,M(0x222222),v);bx(-66,-54,6,6.2,158,166,M(0x6ec6e8,{roughness:.1}),v);
+ VILLA.roof=bx(-70.5,-49.5,12.6,13.2,141.5,158.5,M(0x333333),v);VILLA.sign=sprite('VILLA – TIL SALGS','#ffd23f',14);VILLA.sign.position.set(-60,16,160);v.add(VILLA.sign)}
+VILLA.door={x:-60,z:160};
+const HIDES=[{n:'Parkeringshuset',x:47,z:150,foot:true},{n:'Garasjen',...(()=>{const f=freeSpot();return f})(),foot:true},{n:'Naustet',x:Q.hytta.dock.x,z:Q.hytta.dock.z+14,boat:true},{n:'Grotta',x:Q.bukta.dock.x,z:Q.bukta.dock.z-16,boat:true},{n:'Villaen',x:VILLA.door.x,z:VILLA.door.z,foot:true,villa:true}];
+for(const h of HIDES){if(h.villa||h.n==='Parkeringshuset')continue;const g=new THREE.Group();scene.add(g);const y=h.boat?0:landH(h.x,h.z);
+  if(h.boat){bx(-6,6,-1,5,-4,4,M(h.n==='Naustet'?0xa33a2a:0x55524d),g);bx(-5,5,0,4,-3.6,3.61,M(0x111111),g,true)}else{bx(-3,3,0,3,-3,3,M(0x6f6a62),g);bx(-2,2,0,2.4,2.99,3.02,M(0x222222),g,true)}
+  g.position.set(h.x+(h.boat?0:0),y,h.z+(h.boat?(h.n==='Naustet'?6:-6):-4));const sp=sprite('GJEMMESTED: '+h.n.toUpperCase(),'#7dff9a',12);sp.position.set(h.x,y+8,h.z);scene.add(sp)}
+function villaLook(){if(save.villa){VILLA.roof.material.color.set(0xd4af37).convertSRGBToLinear();VILLA.sign.visible=false}}
+function hideHere(){for(const h of HIDES){if(h.villa&&!save.villa)continue;const d=Math.hypot(P.x-h.x,P.z-h.z);if(d<(h.boat?10:h.n==='Parkeringshuset'?10:4)&&((h.boat&&P.mode==='boat')||(h.foot&&P.mode!=='boat')))return h}return null}
+{const r=SHOPS.find(h=>h.type==='rest');KARI.position.set(r.door.x+2.5,6,r.door.z+1.5);KARI.rotation.y=Math.PI}
+const PCOL=[0xe74c3c,0x3498db,0xf1c40f,0x9b59b6,0x1abc9c,0xe67e22,0xecf0f1,0x34495e];
+const peds=[];for(let i=0;i<22;i++){const p=freeSpot();peds.push({g:person(PCOL[i%8],{fem:i%2===0}),x:p.x,z:p.z,psi:0,st:'walk',t:0,tgt:freeSpot(),wallet:true,walk:Math.random()*6})}
+function mkCar(col,pol){const g=new THREE.Group(),body=M(col,{metalness:.55,roughness:.28});
+  const sh=new THREE.Shape();sh.moveTo(-2.25,0.32);sh.lineTo(2.2,0.32);sh.quadraticCurveTo(2.36,0.34,2.34,0.72);sh.quadraticCurveTo(2.25,0.95,1.3,0.98);sh.lineTo(-1.95,1.0);sh.quadraticCurveTo(-2.32,0.98,-2.32,0.68);sh.lineTo(-2.25,0.32);
+  const eg=new THREE.ExtrudeGeometry(sh,{depth:1.7,bevelEnabled:true,bevelSize:0.07,bevelThickness:0.07,bevelSegments:3,curveSegments:8});eg.translate(0,0,-0.85);g.add(new THREE.Mesh(eg,body));
+  const cs=new THREE.Shape();cs.moveTo(-1.55,0.97);cs.lineTo(1.1,0.97);cs.quadraticCurveTo(0.75,1.5,0.4,1.56);cs.lineTo(-1.15,1.56);cs.quadraticCurveTo(-1.45,1.5,-1.55,0.97);
+  const cg=new THREE.ExtrudeGeometry(cs,{depth:1.5,bevelEnabled:true,bevelSize:0.05,bevelThickness:0.05,bevelSegments:2,curveSegments:6});cg.translate(0,0,-0.75);g.add(new THREE.Mesh(cg,M(0x14202b,{metalness:.7,roughness:.06})));
+  bx(-1.12,0.38,1.56,1.62,-0.78,0.78,body,g);for(const z of [-0.8,0.8])bx(-0.25,-0.15,0.98,1.58,z-0.03,z+0.03,body,g,true);
+  bx(2.28,2.42,0.3,0.55,-0.9,0.9,M(0x1a1a1a),g,true);bx(-2.42,-2.28,0.3,0.55,-0.9,0.9,M(0x1a1a1a),g,true);
+  const hl=new THREE.MeshBasicMaterial({color:0xfff4d6}),tl=new THREE.MeshBasicMaterial({color:0xd21f1f});for(const z of [-0.62,0.62]){bx(2.34,2.4,0.66,0.8,z-0.2,z+0.2,hl,g,true);bx(-2.4,-2.34,0.66,0.8,z-0.2,z+0.2,tl,g,true)}
+  for(const x of [-1.45,1.45])for(const z of [-0.86,0.86]){const w=new THREE.Mesh(new THREE.CylinderGeometry(0.37,0.37,0.27,20),M(0x161616,{roughness:.9}));w.rotation.x=Math.PI/2;w.position.set(x,0.37,z);g.add(w);
+    const hub=new THREE.Mesh(new THREE.CylinderGeometry(0.2,0.2,0.29,12),M(0xc8ccd0,{metalness:.9,roughness:.2}));hub.rotation.x=Math.PI/2;hub.position.copy(w.position);g.add(hub)}
+  if(pol){bx(-2.3,2.3,0.6,0.78,-0.93,0.93,M(0x1f4fbf),g,true);bx(-2.3,2.3,0.6,0.78,-0.94,0.94,M(0x1f4fbf),g,true);const l=new THREE.Mesh(new THREE.BoxGeometry(0.3,0.15,1.1),new THREE.MeshBasicMaterial({color:0x2266ff}));l.position.set(-0.4,1.7,0);g.add(l);g.userData.light=l}
+  g.userData.body=body;g.traverse(o=>{if(o.isMesh)o.castShadow=true});scene.add(g);return g}
+const traffic=[0,2.1,4.2].map((a,i)=>({a,sp:9,mesh:mkCar([0x2c3e50,0xf5f5f5,0x8e1c1c][i])}));
+const cop={g:person(0x1b2f5c),x:0,z:0,psi:0,st:'in',t:0,hits:0,walk:0};{const c=new THREE.Mesh(new THREE.CylinderGeometry(0.17,0.17,0.12,12),M(0x0f1e3c));c.position.y=1.78;cop.g.add(c);bx(-0.16,0.16,1.15,1.22,-0.25,0.25,M(0xf2d21f),cop.g,true);cop.g.visible=false}
+const pcar={x:50,z:118,psi:Math.PI/2,v:0,mesh:mkCar(0xf4f4f4,true),home:{x:50,z:118}};
+// last, passasjer, pakke, person i sjøen
+const crate=new THREE.Mesh(new THREE.BoxGeometry(1.2,0.9,1),M(0xb07a3a));crate.position.set(-1.8,1.0,0);crate.castShadow=true;
+const pkg=new THREE.Mesh(new THREE.BoxGeometry(0.8,0.5,0.6),M(0x2a2a2a));pkg.position.set(-1.8,0.85,0);
+const pax=person(0x8e44ad,{fem:true,style:1,scale:1});scene.remove(pax);pax.position.set(-1.6,0.56,0.4);
+const mob=new THREE.Group();scene.add(mob);mob.visible=false;{const hd=new THREE.Mesh(new THREE.SphereGeometry(0.2,12,8),M(0xe0b090));hd.position.y=0.25;mob.add(hd);const v=new THREE.Mesh(new THREE.TorusGeometry(0.32,0.13,8,16),M(0xff6a00));v.rotation.x=Math.PI/2;mob.add(v)}
+const waitP=person(0x8e44ad,{fem:true,style:1,scale:1});waitP.visible=false;
+const gates=[];for(let i=0;i<8;i++){const g=new THREE.Group();for(const s of [-1,1]){const b=new THREE.Mesh(new THREE.CylinderGeometry(0.5,0.6,3,10),M(0xff6a00));b.position.set(0,1,s*9);g.add(b)}const bar=new THREE.Mesh(new THREE.BoxGeometry(0.3,0.3,18),new THREE.MeshBasicMaterial({color:0xffd23f}));bar.position.y=3;g.add(bar);scene.add(g);g.visible=false;gates.push(g)}
+const me=person(0x2ecc71,{skin:0xe0b090,hair:0x3b2a1a,pants:0x23324e,scale:1,style:0,fem:false});
+// ---------- tilstand ----------
+let save={money:500,own:['sjekte'],bat:false,gun:false,ammo:0,cool:0,villa:false,miles:[],bank:0,str:0,shoes:false,wet:false,scanner:false};try{const s=JSON.parse(localStorage.getItem('skjaergard')||'null');if(s&&typeof s.money==='number')save=Object.assign(save,s)}catch(e){}for(const [k,v] of [['cool',0],['bank',0],['str',0],['miles',[]],['own',['sjekte']]])if(save[k]===undefined)save[k]=v;
+function store(){try{save.tod=ENV.tod}catch(e){}for(const [k,v] of [['cool',0],['bank',0],['str',0]])if(save[k]===undefined)save[k]=v;if(!save.miles)save.miles=[];try{localStorage.setItem('skjaergard',JSON.stringify(save))}catch(e){}}
+const P={face:-Math.PI/2,vy:0,air:false,hp:100,hurtT:9,mode:'foot',veh:null,x:Q.byen.land.x+1.5,z:Q.byen.land.z+5,psi:-Math.PI/2,y:1.3,vy:0,walk:0};
+const myBoats={};
+if(!save.up)save.up={};
+function upOf(b){return save.up[b.type]||(save.up[b.type]={m:0,tank:false,nitro:false})}
+function applyUp(b){const base=BT[b.type];if(!base)return;const u=upOf(b);b.t=Object.assign({},base);b.t.max*=1+0.15*u.m;b.t.thr*=1+0.32*u.m;if(u.tank)b.t.fuelUse*=0.55}
+function spawnOwned(type){const spots={sjekte:Q.byen.dock,arbeid:Q.butikk.dock,rib:Q.butikk.dock2,sport:Q.byen.dock2};const s=spots[type];if(myBoats[type])return myBoats[type];myBoats[type]=addBoat(type,s.x,s.z,-Math.PI/2,{mine:true});applyUp(myBoats[type]);return myBoats[type]}
+save.own.forEach(spawnOwned);
+const G={resp:0,chasing:false,hidden:false,stars:0,starT:0,lastSeen:0,mis:null,t:0,cool:{},speedT:0,arrestT:0,siren:0};
+let toastT=0,bigT=0;
+function say(m,k){const t=$('toast');t.textContent=m;t.className='toast show'+(k?' '+k:'');toastT=3.6}
+function big(m){const b=$('big');b.textContent=m;b.className='big show';bigT=2.4}
+function money(d){save.money=Math.max(0,save.money+d);store();if(d>0)checkMiles()}
+const TITLES=[[0,'Turist'],[100,'Sjøulk'],[300,'Kaikonge'],[700,'Skjærgårdsprofil'],[1500,'Legende'],[3000,'Skjærgårdens boss']];
+function title(){let t=TITLES[0][1];for(const [c,n] of TITLES)if(save.cool>=c)t=n;return t}
+function lvl(){let l=0;TITLES.forEach(([c],i)=>{if(save.cool>=c)l=i});return l}
+function addCool(n,why){const before=title();save.cool+=n;store();if(title()!==before){big(title().toUpperCase());say('Ny tittel: '+title()+'! Oppdrag betaler nå '+(lvl()*10)+' % mer.','good')}}
+const MILES=[10000,25000,50000,100000,250000];
+function checkMiles(){for(const m of MILES)if(save.money>=m&&!save.miles.includes(m)){save.miles.push(m);addCool(Math.round(m/500),'');big(kr(m)+'!');say('Du har passert '+kr(m)+'. Rik og kul!','good');store()}}
+function addStars(n,why){const was=G.stars;G.stars=Math.min(3,Math.max(G.stars,n));G.starT=0;if(G.stars>was){if(!G.chasing)G.resp=Math.min(G.resp>0?G.resp:99,[0,22,14,8][G.stars]+(save.scanner?8:0));say('Etterlyst: '+why+' Politiet er på vei – kom deg unna!','bad');beep(880,0.15);beep(660,0.3)}}
+// ---------- lyd ----------
+let AC=null,eng=null;
+function audio(){if(!AC){try{AC=new (window.AudioContext||window.webkitAudioContext)()}catch(e){}}if(AC&&AC.state==='suspended')AC.resume()}
+function engSnd(){if(!AC||eng)return;const g=AC.createGain();g.gain.value=0;g.connect(AC.destination);const lp=AC.createBiquadFilter();lp.type='lowpass';lp.frequency.value=600;lp.connect(g);
+  const o=AC.createOscillator();o.type='sawtooth';o.frequency.value=40;o.connect(lp);const s=AC.createOscillator();s.type='triangle';const sg=AC.createGain();sg.gain.value=0;s.connect(sg);sg.connect(AC.destination);o.start();s.start();eng={g,o,lp,s,sg}}
+function sndUpd(t){if(!eng)return;const n=AC.currentTime;let rp=0;if(P.mode==='boat')rp=0.15+Math.abs(P.veh.thrIn)*0.85;else if(P.mode==='car')rp=0.2+Math.abs(car.v)/22;
+  eng.o.frequency.setTargetAtTime(30+rp*80,n,0.1);eng.lp.frequency.setTargetAtTime(300+rp*1500,n,0.1);eng.g.gain.setTargetAtTime(P.mode==='foot'?0:0.035+rp*0.05,n,0.15);
+  const ch=G.stars>0&&Math.hypot(police.x-P.x,police.z-P.z)<400;eng.s.frequency.setTargetAtTime((t%1.2)<0.6?720:960,n,0.02);eng.sg.gain.setTargetAtTime(ch?0.025:0,n,0.05)}
+function beep(f,d,v){audio();if(!AC)return;const o=AC.createOscillator(),g=AC.createGain();o.type='square';o.frequency.value=f;g.gain.value=v||0.05;o.connect(g);g.connect(AC.destination);o.start();g.gain.setTargetAtTime(0,AC.currentTime+d,0.03);o.stop(AC.currentTime+d+0.3)}
+// ---------- input ----------
+const J={x:0,y:0,id:null};{const el=$('joy'),kn=el.querySelector('.knob'),base=el.querySelector('.base');
+  const mv=e=>{const r=base.getBoundingClientRect(),Rr=r.width/2;let dx=(e.clientX-r.left-Rr)/Rr,dy=(e.clientY-r.top-Rr)/Rr;const m=Math.hypot(dx,dy);if(m>1){dx/=m;dy/=m}kn.style.transform=`translate(${dx*Rr*0.8}px,${dy*Rr*0.8}px)`;J.x=dx;J.y=-dy};
+  el.addEventListener('pointerdown',e=>{J.id=e.pointerId;el.setPointerCapture(e.pointerId);kn.style.transition='none';mv(e);audio();engSnd()});
+  el.addEventListener('pointermove',e=>{if(e.pointerId===J.id)mv(e)});const up=e=>{if(e.pointerId!==J.id)return;J.id=null;J.x=J.y=0;kn.style.transition='';kn.style.transform=''};
+  el.addEventListener('pointerup',up);el.addEventListener('pointercancel',up)}
+const keys={};addEventListener('keydown',e=>{const k=e.key.toLowerCase();if(k===' '){e.preventDefault();$('bJump').click()}if(!keys[k]){if(k==='f')$('bIn').click();if(k==='e')$('bAct').click();if(k==='h')$('bHorn').click();if(k==='q')$('bHit').click();if(k==='t')$('bGren').click();if(k==='g')$('bShoot').click();if(k==='r')$('bKick').click()}keys[k]=1});addEventListener('keyup',e=>{keys[e.key.toLowerCase()]=0});
+let camYaw=0,camPitch=0.32,drag=null;
+cv.addEventListener('pointerdown',e=>{drag={id:e.pointerId,x:e.clientX,y:e.clientY};cv.setPointerCapture(e.pointerId);audio();engSnd()});
+cv.addEventListener('pointermove',e=>{if(!drag||e.pointerId!==drag.id)return;camYaw+=(e.clientX-drag.x)*0.008;camPitch=clamp(camPitch+(e.clientY-drag.y)*0.004,0.08,1.2);drag.x=e.clientX;drag.y=e.clientY});
+cv.addEventListener('pointerup',()=>drag=null);cv.addEventListener('pointercancel',()=>drag=null);
+let camFar=1,camFP=false;$('bCam').onclick=()=>{if(camFP){camFP=false;camFar=1}else if(camFar===1)camFar=1.8;else if(camFar===1.8)camFar=0.6;else camFP=true;camYaw=0;camPitch=0.32;$('bCam').textContent='Kamera: '+(camFP?'1. person':camFar===1?'normal':camFar>1?'langt':'nært')};
+$('bHorn').onclick=()=>{audio();beep(220,0.7,0.07)};
+$('bHelp').onclick=()=>$('help').hidden=false;$('bGo').onclick=()=>{$('help').hidden=true;audio();engSnd();try{speechSynthesis.cancel()}catch(e){}};
+function speak(el){try{speechSynthesis.cancel();const u=new SpeechSynthesisUtterance(el.innerText);u.lang='nb-NO';u.rate=0.95;speechSynthesis.speak(u)}catch(e){say('Opplesning virker ikke her.')}}
+$('bRead').onclick=()=>speak($('helpText'));
+function setHero(f){save.hero=f?'f':'m';store();setFem(me,f,1);for(const k of BIKES)setFem(k.mesh.userData.rider,f,1);$('hM').style.outline=f?'':'3px solid #1b1b1b';$('hF').style.outline=f?'3px solid #1b1b1b':'';say(f?'Du spiller som kvinne.':'Du spiller som mann.','good')}
+$('hM').onclick=()=>setHero(false);$('hF').onclick=()=>setHero(true);$('menuRead').onclick=()=>speak($('menuCard'));$('menuX').onclick=()=>$('menu').hidden=true;
+// ---------- meny: oppdrag og butikk ----------
+function nearQ(q,r){return Math.hypot(P.x-q.end.x,P.z-q.end.z)<(r||28)}
+function openMenu(h,items){$('menuH').textContent=h;const b=$('menuB');b.innerHTML='';const l=document.createElement('div');l.className='list';
+  for(const it of items){const d=document.createElement('div');d.className='item';const t=document.createElement('div');const bb=document.createElement('b');bb.textContent=it.t;const p=document.createElement('p');p.textContent=it.d;t.append(bb,p);d.append(t);
+    if(it.btn){const k=document.createElement('button');k.textContent=it.btn;k.disabled=!!it.dis;k.onclick=()=>{$('menu').hidden=true;it.fn()};d.append(k)}l.append(d)}
+  b.append(l);$('menu').hidden=false}
+function dist(a,b){return Math.hypot(a.x-b.x,a.z-b.z)}
+$('bMis').onclick=()=>{
+  if(!nearQ(Q.byen,40)&&Math.hypot(P.x-JOB.x,P.z-JOB.z)>6){say('Oppdragstavler: på kaia i Byen og ved Jobbtavla i byen.');return}
+  if(G.mis){openMenu('Pågående oppdrag',[{t:G.mis.title,d:'Vil du avbryte oppdraget?',btn:'Avbryt',fn:()=>{endMis(false,'Oppdraget er avbrutt.')}}]);return}
+  if(G.stars>0){say('Politiet leter etter deg. Kom deg unna først.','bad');return}
+  const pick=()=>DESTS[Math.floor(Math.random()*DESTS.length)];
+  const fd=pick(),ta=pick();let tb=pick();while(tb===ta)tb=pick();
+  const mobPos=mobSpot();const _unused=(()=>{for(let i=0;i<50;i++){const x=-350+Math.random()*700,z=-450+Math.random()*350;if(landH(x,z)<-6)return{x,z}}return{x:0,z:-200}})();
+  const sn=save.story||0,SC=STORY[sn];openMenu('Oppdragstavla – Byen',(sn<STORY.length?[{t:'★ '+SC.akt+' · Kapittel '+(sn+1)+' av '+STORY.length+': '+SC.t,d:SC.txt+' Belønning: '+(SC.pay?kr(SC.pay):'Haiens formue')+'.',btn:'Start',fn:startStory}]:[]).concat([
+   {t:'Frakt til '+fd.name,d:'Lever en kasse med reservedeler. Betaling '+kr(250+dist(Q.byen.end,fd.end)*0.9)+'.',btn:'Ta',fn:()=>startMis('frakt',{dest:fd})},
+   {t:'Taxi: '+ta.name+' → '+tb.name,d:'Hent en passasjer og kjør henne trygt fram. Betaling '+kr(200+dist(ta.end,tb.end)*1.1)+'.',btn:'Ta',fn:()=>startMis('taxi',{a:ta,b:tb})},
+   {t:'Redning: mann over bord',d:'En person ligger i sjøen. Hent personen og kjør til Byen innen 4 minutter. Betaling 1 200 kr.',btn:'Ta',fn:()=>startMis('redning',{p:mobPos})},
+   {t:'Race rundt skjærene',d:'8 porter. Betaling opptil 2 500 kr, avhengig av tiden.',btn:'Ta',fn:()=>startMis('race',{})},
+   {t:'Fiske',d:'Kjør til 3 fiskeplasser, stopp og fisk. Selg fangsten på Fiskebruket. Betaling ca. 900–1 200 kr.',btn:'Ta',fn:()=>startMis('fiske',{})},
+   {t:'Pizzabud',d:'Hent pizzaer på Restaurant Måken og lever dem til 3 adresser i byen. Bruk bilen! 480 kr pluss tips.',btn:'Ta',fn:()=>startMis('pizza',{})},
+   {t:'Strandrydding',d:'Samle 6 søppelsekker på strendene ute på øyene. 1 500 kr og mye kulhet.',btn:'Ta',fn:()=>startMis('rydd',{})},
+   {t:'Jakten på Haien',d:'Superskurken Haien gjemmer seg på ei øy med sekken full av penger. Finn ham og ran ham før han skyter. Han flykter i båt.',btn:'Ta',fn:()=>startMis('haien',{})},
+   {t:'Smugling (ulovlig)',d:'Hent en pakke ved Skjæret og lever den i Smuglerbukta. 4 000 kr, men blir du sett av politiet, får du 2 stjerner.',btn:'Ta',fn:()=>startMis('smugling',{})}]))};
+$('bShop').onclick=()=>{if(!nearQ(Q.butikk,40)&&!nearQ(Q.byen,40)){say('Båtbutikken ligger på kaia vest for Byen.');return}
+  const lb=lastBoat(),u=lb?upOf(lb):null,fac={sjekte:0.6,arbeid:1,rib:1.5,sport:2.5}[lb?lb.type:'arbeid']||1;
+  const ups=lb?[{t:'Oppgrader '+lb.t.name+': motor nivå '+(u.m+1)+' av 3',d:'+15 % toppfart og mer kraft.',btn:'Kjøp '+kr(2500*(u.m+1)*fac),dis:u.m>=3||save.money<2500*(u.m+1)*fac,fn:()=>{money(-2500*(u.m+1)*fac);u.m++;store();applyUp(lb);addCool(20,'');say(lb.t.name+' fikk større motor!','good')}},
+    {t:'Stor tank til '+lb.t.name,d:'Bruker nesten halvparten så mye drivstoff.',btn:'Kjøp '+kr(1500*fac),dis:u.tank||save.money<1500*fac,fn:()=>{money(-1500*fac);u.tank=true;store();applyUp(lb);say('Stor tank montert.','good')}},
+    {t:'Nitro til '+lb.t.name,d:'Knappen NITRO gir 3 sekunder med ekstrem fart (lades opp på 15 s).',btn:'Kjøp '+kr(4000*fac),dis:u.nitro||save.money<4000*fac,fn:()=>{money(-4000*fac);u.nitro=true;store();addCool(40,'');say('Nitro montert!','good')}}]:[];
+  openMenu('Båtbutikken',ups.concat(Object.entries(BT).map(([k,t])=>{const own=save.own.includes(k);return{t:t.name+(own?' (din)':' – '+kr(t.price)),d:t.desc,btn:own?'Eier':'Kjøp',dis:own||save.money<t.price,fn:()=>{money(-t.price);save.own.push(k);addCool(Math.round(t.price/100),'ny båt');store();spawnOwned(k);say(t.name+' er kjøpt! Den ligger ved Båtbutikken.','good');beep(880,0.12)}}})))};
+function startStory(){const sn=save.story||0,SC=STORY[sn];if(!SC){say('Du har fullført hele historien!');return}if(G.mis){say('Fullfør eller avbryt oppdraget du holder på med først.','bad');return}if(G.stars>0){say('Kom deg unna politiet først.','bad');return}
+  if(SC.type==='heist'&&!save.gun&&!save.baz){say('Du trenger pistol eller bazooka først.','bad');return}startMis(SC.type,{story:sn+1,dest:SC.dest,a:SC.a,b:SC.b,bank:SHOPS.find(h=>h.type==='central')})}
+function talk(who){const sn=save.story||0,SC=STORY[sn];G.talked=G.talked||{};let line,it=[];
+  if(who==='kari'){line=sn<6?'Hei! Jeg er Kari, journalist i Skjærgårdsposten. Jeg graver i saken om Haien. Hjelp fiskerne først, så snakkes vi.':sn<7?'Du er den som tok Haiens gjeng! Jeg har hørt at det ligger bevis mot ham gjemt ved Fyret. Kan du hente dem til meg?':sn<12?'Bevisene viser at Haien smugler via Skjæret og har kjøpt seg venner i Bryggegjengen. Vi må stoppe ham, men vær forsiktig.':sn<15?'Haien er presset nå. Ta fra ham pengene og møt ham ansikt til ansikt. Jeg skriver historien!':'Takk! Forsiden i morgen: «Skjærgården er fri». Du er en helt.';
+    it.push({t:'Kari:',d:line});if(SC)it.push({t:'Neste kapittel: '+SC.t,d:SC.txt,btn:'Start',fn:startStory});
+    it.push({t:'Be om et tips',d:'Kari vet det meste som skjer i skjærgården.',btn:'Spør',fn:()=>{const T=['Sentralbanken har mest penger, men ta med pistol eller bazooka.','Gjengene bærer våpen. Ran dem når de ligger nede.','Kinoen får politiet til å glemme deg.','Bazookaen og granatene ligger i Militærleiren.','En RIB er raskere enn politibåten.','I biblioteket kan du tjene penger på å svare riktig.'];say('Kari: '+T[Math.floor(Math.random()*T.length)],'good')}});
+    if(!G.talked.kariInt&&sn>=6)it.push({t:'Gi Kari et intervju',d:'+60 kulhet og 500 kr.',btn:'Intervju',fn:()=>{G.talked.kariInt=1;money(500);addCool(60,'');say('Du er på forsiden av Skjærgårdsposten!','good')}})}
+  else{line=sn<1?'Hei, jeg er Ola. Motoren min har streiket. Har du reservedelene fra Byen?':sn<3?'Takk for hjelpen! Skal jeg vise deg de beste fiskeplassene?':sn<6?'Haiens gjeng truer oss fiskere på Smuglerbukta. Kan du hjelpe?':'Du er en helt for oss fiskere! Ta deg en kopp kaffe når du er innom.';
+    it.push({t:'Ola:',d:line});if(SC)it.push({t:'Neste kapittel: '+SC.t,d:SC.txt,btn:'Start',fn:startStory});
+    const b=lastBoat();if(b)it.push({t:'Fyll tanken gratis',d:'Ola fyller drivstoff på '+b.t.name+' (én gang per dag).',btn:'Fyll',dis:G.talked.olaDay===Math.floor(G.t/840),fn:()=>{G.talked.olaDay=Math.floor(G.t/840);b.fuel=1;say('Ola: «Vær så god, full tank!»','good')}});
+    it.push({t:'Kaffe og vafler',d:'Full helse.',btn:'Takk',fn:()=>{P.hp=maxHp();say('Ola: «Ta en vaffel til!»','good')}})}
+  openMenu(who==='kari'?'Kari – journalist':'Ola – fisker',it)}
+function mobSpot(){for(let i=0;i<60;i++){const x=-350+Math.random()*700,z=-450+Math.random()*350;if(landH(x,z)<-6)return{x,z}}return{x:0,z:-200}}
+const STORY=[
+ {akt:'Akt 1 – Ny i skjærgården',t:'Ny i skjærgården',type:'frakt',dest:Q.hytta,pay:900,txt:'Du har kommet til Byen med en sjekte og 500 kr. Fiskeren Ola på Hytta trenger reservedeler til motoren. Kjør dem ut til ham.'},
+ {akt:'Akt 1 – Ny i skjærgården',t:'Mann over bord',type:'redning',pay:1600,txt:'Ola ringer: en turist har falt over bord utenfor skjærene! Kom deg ut og redd personen før det er for sent.'},
+ {akt:'Akt 1 – Ny i skjærgården',t:'Olas fangst',type:'fiske',pay:0,txt:'Ola er takknemlig og viser deg de beste fiskeplassene. Fisk på tre plasser og selg fangsten på Fiskebruket.'},
+ {akt:'Akt 1 – Ny i skjærgården',t:'Fartsfeber',type:'race',pay:2000,txt:'Ungdommene på kaia lurer på om sjekta di klarer et race rundt skjærene. Vis dem hva du kan!'},
+ {akt:'Akt 1 – Ny i skjærgården',t:'Egen båt',type:'kjøp',need:'båt',pay:1000,txt:'Sjekta er for treg for det som venter. Kjøp en arbeidsbåt eller en RIB i Båtbutikken.'},
+ {akt:'Akt 2 – Haiens nettverk',t:'Haiens gjeng',type:'gjeng',pay:2500,txt:'Fiskerne på Smuglerbukta blir truet av Haiens gjeng. Ola ber deg om hjelp: ta over området deres.'},
+ {akt:'Akt 2 – Haiens nettverk',t:'Bevisene',type:'dokument',pay:3000,txt:'Journalisten Kari har hørt at det ligger bevis mot Haien gjemt ved Fyret. Hent mappa og lever den til henne på Restaurant Måken.'},
+ {akt:'Akt 2 – Haiens nettverk',t:'Pakken',type:'smugling',pay:3500,txt:'Bevisene viser at Haien smugler varer via Skjæret. Ta pakken hans før han gjør det, og gjem den i Smuglerbukta.'},
+ {akt:'Akt 2 – Haiens nettverk',t:'Bryggegjengen',type:'gjengT',pay:4000,txt:'Haien har leid inn Bryggegjengen for å ta deg. De holder til vest i byen. Ta over territoriet deres.'},
+ {akt:'Akt 2 – Haiens nettverk',t:'Jaget',type:'flykt',pay:4000,txt:'Haien har tipset politiet om deg med falske beviser! Du er etterlyst med tre stjerner. Rist dem av deg, eller gjem deg.'},
+ {akt:'Akt 3 – Oppgjøret',t:'Kontakten',type:'taxi',a:Q.fyret,b:Q.byen,pay:2500,txt:'Kari gjemmer seg ved Fyret, og Haiens folk leter etter henne. Hent henne og kjør henne trygt til Byen.'},
+ {akt:'Akt 3 – Oppgjøret',t:'Kom ham i forkjøpet',type:'heist',pay:0,txt:'Kari forteller at Haien skal rane Sentralbanken i kveld. Gjør det før ham, så står han uten penger. Du trenger pistol eller bazooka.'},
+ {akt:'Akt 3 – Oppgjøret',t:'Luftstøtte',type:'kjøp',need:'heli',pay:5000,txt:'For å finne Haien trenger du utsikt fra lufta. Kjøp helikopter på Helikopterplassen i byen.'},
+ {akt:'Akt 3 – Oppgjøret',t:'Siste kappløp',type:'race',pay:5000,txt:'Haien utfordrer deg til et siste race. Taper han, lover han å møte deg ansikt til ansikt. Kjør raskt!'},
+ {akt:'Akt 3 – Oppgjøret',t:'Oppgjøret',type:'haien',pay:0,txt:'Nå er det deg eller Haien. Han har med seg resten av formuen sin, 25 000 kr, og han er tøffere enn noen gang. Avslutt det en gang for alle!'}];
+const DOCS=new THREE.Mesh(new THREE.BoxGeometry(0.5,0.12,0.38),M(0xc0392b));DOCS.visible=false;scene.add(DOCS);
+function startMis(type,d){if(type==='redning'&&!d.p)d.p=mobSpot();if(type!=='redning'&&P.mode!=='boat'&&type!=='race'){}
+  const m={type,stage:0,t:0,...d};
+  if(type==='frakt'){m.title='Frakt til '+d.dest.name;m.pay=250+dist(Q.byen.end,d.dest.end)*0.9;m.lim=dist(Q.byen.end,d.dest.end)/4+120;m.goal=d.dest.dock;m.text='Kjør lasten til '+d.dest.name+' og stopp ved kaia.'}
+  if(type==='taxi'){if(!d.a){d.a=DESTS[0];d.b=DESTS[1]}m.title='Taxi';m.pay=200+dist(d.a.end,d.b.end)*1.1;m.lim=420;m.goal=d.a.dock;m.text='Hent passasjeren på '+d.a.name+'.';waitP.visible=true;waitP.position.set(d.a.end.x,1.3,d.a.end.z)}
+  if(type==='redning'){m.title='Mann over bord';m.pay=1200;m.lim=240;m.goal=d.p;m.text='Finn personen i sjøen (gul markør). Kom sakte inn.';mob.visible=true;mob.position.set(d.p.x,0,d.p.z)}
+  if(type==='race'){m.title='Race';m.lim=600;m.gi=0;m.pts=[[-20,-140],[150,-240],[260,-380],[120,-520],[-80,-430],[-240,-340],[-220,-170],[-40,-80]];m.goal={x:m.pts[0][0],z:m.pts[0][1]};m.text='Kjør gjennom port 1.';m.pay=0;
+    m.pts.forEach((p,i)=>{const g=gates[i];g.visible=true;g.position.set(p[0],0,p[1]);const n=m.pts[(i+1)%8];g.rotation.y=-Math.atan2(n[1]-p[1],n[0]-p[0])})}
+  if(type==='fiske'){m.title='Fiske';m.lim=600;m.fi=0;m.spots=[];for(let k=0;k<200&&m.spots.length<3;k++){const x=-380+Math.random()*760,z=-480+Math.random()*420;if(landH(x,z)<-5&&!m.spots.some(p=>Math.hypot(p.x-x,p.z-z)<120))m.spots.push({x,z})}m.goal=m.spots[0];m.pay=0;m.text='Kjør til fiskeplass 1 og trykk Fisk.'}
+  if(type==='pizza'){m.title='Pizzabud';m.lim=330;m.stage=0;const r=SHOPS.find(h=>h.type==='rest');m.goal={x:r.door.x,z:r.door.z};m.houses=[freeSpot(),freeSpot(),freeSpot()];m.hi=0;m.pay=480;m.text='Hent pizzaene på Restaurant Måken.'}
+  if(type==='rydd'){m.title='Strandrydding';m.lim=900;m.pay=1500;m.bags=[];for(let k=0;k<400&&m.bags.length<6;k++){const I=ISL[[1,2,3,4,5,7,8,9,10][Math.floor(Math.random()*9)]],a=Math.random()*6.28;for(let d=I.r*0.5;d<I.r*1.3;d+=1){const x=I.x+Math.cos(a)*d,z=I.z+Math.sin(a)*d,h=landH(x,z);if(h>0.25&&h<1.2&&!m.bags.some(b=>Math.hypot(b.x-x,b.z-z)<60)){m.bags.push({x,z});break}}}
+    m.bags.forEach((b,i)=>{const g=BAGS[i];g.visible=true;g.position.set(b.x,landH(b.x,b.z)+0.35,b.z)});m.goal=m.bags[0];m.text='Samle søppelsekkene (0 av 6). Gå i land på øyene.'}
+  if(type==='haien'){m.title='Jakten på Haien';m.pay=0;m.lim=900;m.goal={x:0,z:0};m.text='';boss.money=5000+Math.round(Math.random()*5000);boss.isl=-1;G.mis=m;bossHide();}
+  if(type==='smugling'){m.title='Smugling';m.pay=4000;m.lim=600;m.goal={x:110,z:-450};m.text='Hent pakka ved Skjæret (gå sakte inntil og trykk Handling).'}
+  if(type==='heist'){const b=d.bank;m.title='Ranet av Sentralbanken';m.lim=900;m.stage=0;m.drill=0;m.pay=0;m.goal={x:b.door.x,z:b.door.z};m.loot=50000+Math.round(Math.random()*50000);m.text='Bor opp hvelvet: stå ved døra i 25 sekunder.';
+    GM.filter(x=>x.gang===VAKT).forEach((v,i)=>{v.x=b.door.x+3+i*1.5;v.z=b.door.z-4+i*2.6;v.hx=v.x;v.hz=v.z;v.st='idle';v.hits=0;v.wallet=true;v.g.visible=true});VAKT.hostile=true;VAKT.c={x:b.door.x,z:b.door.z};addStars(3,'alarmen går i Sentralbanken!');G.resp=Math.min(G.resp,4);boomSound()}
+  if(type==='gjengT'){m.title='Bryggegjengen';m.lim=900;m.pay=0;m.goal=GANGS[1].c;m.text='Slå ut hele Bryggegjengen vest i byen.'}
+  if(type==='kjøp'){m.need=STORY[(d.story||1)-1].need;m.title=m.need==='heli'?'Luftstøtte':'Egen båt';m.lim=99999;m.pay=0;m.goal=m.need==='heli'?{x:HPAD.x,z:HPAD.z}:Q.butikk.end;m.text=m.need==='heli'?'Kjøp helikopter på Helikopterplassen (50 000 kr).':'Kjøp en arbeidsbåt eller RIB i Båtbutikken.'}
+  if(type==='flykt'){m.title='Jaget';m.lim=99999;m.pay=0;m.goal={x:P.x,z:P.z};m.text='Rist av deg politiet eller gjem deg!';m.t0=0;setTimeout(()=>{addStars(3,'Haien har tipset politiet!');G.resp=6},300)}
+  if(type==='gjeng'){m.title='Haiens gjeng';m.lim=900;m.pay=0;m.goal=GANGS[0].c;m.text='Ta over Smuglerbukta: slå ut hele Haiens gjeng.'}
+  if(type==='dokument'){m.title='Bevisene';m.lim=420;m.pay=0;m.stage=0;m.goal=landSpot(-288,-296);DOCS.visible=true;DOCS.position.set(m.goal.x,landH(m.goal.x,m.goal.z)+0.1,m.goal.z);m.text='Hent mappa ved Fyret (gå i land).'}
+  if(d.story){m.story=d.story;m.title='Kapittel '+d.story+': '+STORY[d.story-1].t;if(STORY[d.story-1].pay)m.pay=STORY[d.story-1].pay;if(type==='haien'){boss.money=25000;boss.tough=true}}
+  G.mis=m;mkGoal.visible=true;say('Oppdrag: '+m.title,'good');
+  if(P.mode==='boat'&&type==='frakt')P.veh.mesh.add(crate)}
+function endMis(ok,msg){const m=G.mis;if(!m)return;
+  if(ok&&m.story){save.story=Math.max(save.story||0,m.story);store();setTimeout(()=>{if(m.story>=STORY.length){addCool(1000,'');big('SKJÆRGÅRDENS BOSS');say('Du har fullført historien! Haien er borte, og skjærgården er din.','good')}else say('Kapittel '+m.story+' er fullført! Neste kapittel venter på oppdragstavla.','good')},2600)}
+  if(m.type==='haien')boss.tough=false;if(m.type==='heist'){GM.filter(x=>x.gang===VAKT).forEach(v=>v.g.visible=false);VAKT.hostile=false}DOCS.visible=false;
+  if(ok){m.pay=Math.round(m.pay*(1+lvl()*0.1));money(m.pay);addCool(m.type==='haien'?100:Math.max(15,Math.round(m.pay/60)),'');big('+'+kr(m.pay));say(msg,'good');beep(660,0.1);beep(990,0.2)}else say(msg,'bad');
+  if(m.type==='haien'&&boss.st!=='off'){boss.st='off';boss.g.visible=false;bossBoat.x=bossBoat.z=9999}
+  BAGS.forEach(b=>b.visible=false);PIZZA.visible=false;
+  G.mis=null;mkGoal.visible=false;mob.visible=false;waitP.visible=false;gates.forEach(g=>g.visible=false);for(const o of [crate,pkg,pax])o.parent&&o.parent.remove(o)}
+// ---------- handling og inn/ut ----------
+function nearVeh(){let best=null,bd=7;for(const b of Object.values(myBoats)){const d=Math.hypot(b.x-P.x,b.z-P.z);if(d<bd){bd=d;best=b}}if(Math.hypot(myCar.x-P.x,myCar.z-P.z)<5)best='car';if((pcar.stolen||cop.st!=='in')&&Math.hypot(pcar.x-P.x,pcar.z-P.z)<5)best='pcar';for(const k of BIKES)if(Math.hypot(k.x-P.x,k.z-P.z)<2.2)best=k;if(Math.hypot(tank.x-P.x,tank.z-P.z)<4.5)best=tank;for(const c of traffic)if(Math.hypot(c.x-P.x,c.z-P.z)<4.5)best=c;if(save.heli&&Math.hypot(heli.x-P.x,heli.z-P.z)<5&&heli.y-Math.max(landH(heli.x,heli.z),0.4)<2)best=heli;return best}
+$('bIn').onclick=()=>{audio();engSnd();
+  if(P.mode==='foot'){const v=nearVeh();if(!v){say('Gå nærmere en båt eller bil du eier.');return}
+    if(v&&traffic.includes(v)){if(!v.stolen){v.stolen=true;v.psi=v.a+Math.PI/2;v.v=Math.min(v.sp,4);crime(1,'biltyveri!');say('Sjåføren hoppet ut – bilen er din!','bad');const np=peds[Math.floor(Math.random()*peds.length)];np.x=v.x+2;np.z=v.z;np.st='flee';np.t=8;
+        setTimeout(()=>{const a=v.a+Math.PI;traffic.push({a,sp:9,mesh:mkCar([0x2c3e50,0xf5f5f5,0x8e1c1c,0x1e8449,0x6c3483][Math.floor(Math.random()*5)]),x:Math.cos(a)*96,z:200+Math.sin(a)*96})},15000)}
+      car=v;P.mode='car';P.veh=v;me.visible=false;return}
+    if(v===heli){P.mode='heli';P.veh=heli;say('Hold «Opp» for å stige. Joysticken styrer.')}else if(v===tank){P.mode='tank';P.veh=tank;if(!G.tankMsg){G.tankMsg=1;big('STRIDSVOGN')}addStars(3,'du stjal en stridsvogn!')}else if(v&&v.bike){P.mode='bike';P.veh=v;v.v=0;P.psi=v.psi;v.mesh.userData.rider.visible=true}else if(v==='car'){car=myCar;P.mode='car';P.veh=car}else if(v==='pcar'){car=pcar;P.mode='car';P.veh=pcar;if(!pcar.stolen){pcar.stolen=true;addStars(3,'du stjal politibilen!');G.resp=0;G.chasing=true;big('POLITIBIL!')}}else{P.mode='boat';P.veh=v;if(G.mis&&G.mis.type==='frakt'&&!crate.parent)v.mesh.add(crate);if(G.mis&&G.mis.carry)v.mesh.add(pkg)}me.visible=false;return}
+  if(P.mode==='boat'){const b=P.veh;if(Math.hypot(b.u,b.v)>1){say('Stopp båten før du går av.');return}
+    const sides=[[b.x-Math.sin(b.psi)*4,b.z+Math.cos(b.psi)*4],[b.x+Math.sin(b.psi)*4,b.z-Math.cos(b.psi)*4]];let spot=sides.find(([x,z])=>onQuay(x,z)||landH(x,z)>0.2)||sides[0];
+    P.x=spot[0];P.z=spot[1];P.mode='foot';P.veh=null;me.visible=true;if(!onQuay(P.x,P.z)&&landH(P.x,P.z)<0.2)say('Du hoppet i sjøen. Svøm til land!','bad');return}
+  if(P.mode==='heli'){const g=Math.max(landH(heli.x,heli.z),0.4);if(heli.y-g>1.6||Math.abs(heli.v)>2){say('Land helikopteret først.');return}P.x=heli.x-Math.sin(heli.psi)*3;P.z=heli.z+Math.cos(heli.psi)*3;P.y=Math.max(landH(P.x,P.z),-1.15);P.mode='foot';P.veh=null;me.visible=true;return}
+  if(P.mode==='tank'){if(Math.abs(tank.v)>1){say('Stopp først.');return}P.x=tank.x-Math.sin(tank.psi)*3.5;P.z=tank.z+Math.cos(tank.psi)*3.5;P.mode='foot';P.veh=null;me.visible=true;return}
+  if(P.mode==='bike'){const k=P.veh;k.v=0;k.mesh.userData.rider.visible=false;P.x=k.x-Math.sin(k.psi)*1.2;P.z=k.z+Math.cos(k.psi)*1.2;P.mode='foot';P.veh=null;me.visible=true;return}
+  if(P.mode==='car'){if(Math.abs(car.v)>1){say('Stopp bilen først.');return}P.x=car.x-Math.sin(car.psi)*2.5;P.z=car.z+Math.cos(car.psi)*2.5;P.mode='foot';P.veh=null;me.visible=true}};
+function actionLabel(){const m=G.mis;
+  if(P.mode==='boat'&&P.veh.fuel<=0)return'Ring etter slep';
+  if(P.mode==='boat'&&nearQ(Q.bensin,30))return'Fyll drivstoff';
+  if(m&&m.type==='redning'&&m.stage===0&&P.mode==='boat'&&dist(P,m.p)<9)return'Ta opp personen';
+  if(m&&m.type==='smugling'&&m.stage===0&&P.mode==='boat'&&dist(P,m.goal)<16)return'Hent pakka';
+  if(P.mode==='foot'&&Math.hypot(P.x-VILLA.door.x,P.z-VILLA.door.z)<4)return save.villa?'Min villa':'Kjøp villa';
+  if(P.mode==='foot'&&boss.st==='down'&&Math.hypot(boss.x-P.x,boss.z-P.z)<2.5)return'Ran Haien';
+  if(P.mode==='foot'&&GM.some(m=>m.st==='down'&&m.wallet&&m.g.visible&&Math.hypot(m.x-P.x,m.z-P.z)<2.3))return'Ran gjengmedlem';
+  if(P.mode==='foot'&&!save.heli&&Math.hypot(P.x-HPAD.x,P.z-HPAD.z)<8)return'Kjøp helikopter';
+  if(P.mode==='foot'&&Math.hypot(P.x-KARI.position.x,P.z-KARI.position.z)<3.5)return'Snakk med Kari';
+  if(P.mode!=='heli'&&Math.hypot(P.x-OLA.position.x,P.z-OLA.position.z)<(P.mode==='boat'?14:3.5))return'Snakk med Ola';
+  if(P.mode==='foot'&&Math.hypot(P.x-JOB.x,P.z-JOB.z)<3)return'Oppdragstavle';
+  if(G.mis&&G.mis.type==='fiske'&&P.mode==='boat'&&G.mis.fi<3&&dist(P,G.mis.goal)<12&&!G.mis.fishing)return'Fisk';
+  if(P.mode==='foot'&&Math.hypot(P.x-PARK.door.x,P.z-PARK.door.z)<3.5)return'Gå inn: '+PARK.n;
+  if(P.mode==='foot'){const sh=SHOPS.find(h=>Math.hypot(P.x-h.door.x,P.z-h.door.z)<3);if(sh)return'Gå inn: '+sh.n;const sb=STALLS.find(h=>Math.hypot(P.x-h.x,P.z-h.z)<3.5);if(sb)return'Bod: '+sb.n;const pd=peds.find(p=>p.st==='down'&&p.wallet&&Math.hypot(p.x-P.x,p.z-P.z)<2.2);if(pd)return'Ran personen'}
+  if(nearQ(Q.byen,30))return'Oppdragstavle';if(nearQ(Q.butikk,30))return'Båtbutikk';return'Handling'}
+$('bAct').onclick=()=>{audio();const l=actionLabel(),m=G.mis;
+  if(l==='Ring etter slep'){const b=P.veh;money(save.phone?-200:-500);b.x=Q.bensin.dock.x;b.z=Q.bensin.dock.z;b.psi=Math.atan2(Q.bensin.dz,Q.bensin.dx);b.u=b.v=b.r=0;b.fuel=0.25;say('Slepebåten tok deg til Bensinkaia. −500 kr.','bad');return}
+  if(l==='Fyll drivstoff'){const b=P.veh,need=(1-b.fuel)*600;if(need<5){say('Tanken er full.');return}if(save.money<need){say('Du har ikke nok penger til å fylle.','bad');return}if(Math.hypot(b.u,b.v)>0.6){say('Stopp ved kaia først.');return}money(-need);b.fuel=1;say('Fylt opp for '+kr(need)+'.','good');return}
+  if(l==='Ta opp personen'){const b=P.veh;if(Math.hypot(b.u,b.v)*KN>2){say('For fort! Kom sakte inn, under 2 knop.','bad');return}
+    if(Math.abs(b.thrIn)>0.15){money(-200);say('Propellen var i gang nær personen! −200 kr. Sett i nøytral før du tar opp noen.','bad')}
+    m.stage=1;mob.visible=false;b.mesh.add(pax);m.goal=Q.byen.dock;m.text='Kjør personen trygt til Byen.';say('Personen er om bord. Kjør til Byen.','good');return}
+  if(l==='Hent pakka'){if(Math.hypot(P.veh.u,P.veh.v)*KN>3){say('Kjør sakte inntil.');return}m.stage=1;m.carry=true;P.veh.mesh.add(pkg);m.goal=Q.bukta.dock;m.text='Lever pakka i Smuglerbukta. Hold deg unna politiet!';say('Pakka er om bord.','good');return}
+  if(l.startsWith('Gå inn: ')||l.startsWith('Bod: ')){const sh=SHOPS.find(h=>l.endsWith(h.n))||STALLS.find(h=>l.endsWith(h.n))||(l.endsWith(PARK.n)?PARK:null);if(sh.type!=='shop'){openPlace(sh);return}const lb=lastBoat();
+    openMenu(sh.n,[{t:'Is – 35 kr',d:'Sommer i skjærgården.',btn:'Kjøp',dis:save.money<35,fn:()=>{money(-35);say('Mmm, is!','good')}},
+     {t:'Pølse i brød – 45 kr',d:'Klassiker på kaia.',btn:'Kjøp',dis:save.money<45,fn:()=>{money(-45);say('Mett og fornøyd.','good')}},
+     {t:'Drivstoffkanne – 200 kr',d:'Fyller 40 % på '+(lb?lb.t.name:'båten din')+'.',btn:'Kjøp',dis:save.money<200||!lb,fn:()=>{money(-200);lb.fuel=Math.min(1,lb.fuel+0.4);say('Fylte på '+lb.t.name+'.','good')}},
+     {t:'Ny jakke – 600 kr',d:'Bytt klær! Fjerner én stjerne hvis ingen politi ser deg. +5 kulhet.',btn:'Kjøp',dis:save.money<600,fn:()=>{money(-600);addCool(5,'');me.children[2].material.color.set(PCOL[Math.floor(Math.random()*8)]).convertSRGBToLinear();if(G.stars>0&&(pcar.d||999)>40){G.stars--;G.starT=0;say('Nye klær – politiet kjenner deg ikke igjen. Én stjerne mindre.','good')}else say('Kul jakke!','good')}},
+     {t:'Solbriller – 1 500 kr',d:'+40 kulhet.',btn:'Kjøp',dis:save.money<1500,fn:()=>{money(-1500);addCool(40,'');say('Stilig!','good')}},
+     {t:'Gullkjede – 8 000 kr',d:'+220 kulhet. Nå blir du lagt merke til.',btn:'Kjøp',dis:save.money<8000,fn:()=>{money(-8000);addCool(220,'');say('Bling!','good')}},
+     {t:'Ran butikken',d:'Ulovlig. Alarmen går, og du får 2 stjerner.',btn:'Ran',dis:sh.cool>0,fn:()=>{const g=300+Math.round(Math.random()*600);money(g);sh.cool=120;addStars(2,'butikkran – alarmen går!');big('+'+kr(g))}}]);return}
+  if(l==='Kjøp helikopter'){openMenu('Helikopterplassen',[{t:'Helikopter – 50 000 kr',d:'Fly over hele skjærgården. Bruk Opp og Ned for høyden. Politiet på bakken når deg ikke. +400 kulhet.',btn:'Kjøp',dis:save.money<50000,fn:()=>{money(-50000);save.heli=true;store();heli.mesh.visible=true;addCool(400,'');big('HELIKOPTER!')}}]);return}
+  if(l==='Kjøp villa'){openMenu('Villa på Hovedøya',[{t:'Villa med basseng – 60 000 kr',d:'Det kuleste huset i skjærgården. Det er også et trygt gjemmested for politiet. +500 kulhet.',btn:'Kjøp',dis:save.money<60000,fn:()=>{money(-60000);save.villa=true;addCool(500,'');store();villaLook();big('VILLAEIER!')}}]);return}
+  if(l==='Min villa'){say(G.stars?'Du gjemmer deg i villaen … politiet mister sporet.':'Hjem, kjære hjem. Her er du trygg for politiet.','good');return}
+  if(l==='Ran gjengmedlem'){const m=GM.find(m=>m.st==='down'&&m.wallet&&Math.hypot(m.x-P.x,m.z-P.z)<2.3);m.wallet=false;const g=150+Math.round(Math.random()*450);money(g);let loot='';const r=Math.random();
+    if(r<0.3){save.gren=(save.gren||0)+2;loot=' og 2 granater'}else if(r<0.45&&!save.baz){save.baz=true;loot=' og en BAZOOKA'}else if(r<0.65&&!save.gun){save.gun=true;loot=' og en pistol'}store();weapHud();say('Du tok '+kr(g)+loot+'!','good');big('+'+kr(g));return}
+  if(l==='Ran Haien'){const g=Math.round(boss.money*(1+lvl()*0.1));money(g);addCool(120,'');big('+'+kr(g));boss.st='off';boss.g.visible=false;bossBoat.x=bossBoat.z=9999;if(G.mis&&G.mis.type==='haien'){G.mis.pay=0;endMis(true,'Du ranet Haien for alle pengene hans!')}return}
+  if(l==='Ran personen'){const p=peds.find(p=>p.st==='down'&&p.wallet&&Math.hypot(p.x-P.x,p.z-P.z)<2.2);const g=20+Math.round(Math.random()*110);p.wallet=false;money(g);say('Du tok lommeboka: +'+kr(g),'bad');crime(2,'ran på åpen gate.');return}
+  if(l==='Fisk'){if(Math.hypot(P.veh.u,P.veh.v)*KN>2){say('Stopp båten for å fiske.');return}G.mis.fishing=3;say('Du fisker … hold båten stille.');return}
+  if(l==='Snakk med Kari')return talk('kari');if(l==='Snakk med Ola')return talk('ola');
+  if(l==='Oppdragstavle')return $('bMis').click();if(l==='Båtbutikk')return $('bShop').click();
+  say('Ingenting å gjøre her.')};
+let atk=0,atkKind='';
+// ---------- superskurken «Haien» ----------
+const HIDE=[1,2,3,4,5];
+const boss={g:person(0x15171a),st:'off',x:0,z:0,psi:0,t:0,money:0,isl:-1,fireT:0,hits:0};
+{const hat=new THREE.Mesh(new THREE.CylinderGeometry(0.2,0.24,0.22,12),M(0x111111));hat.position.y=1.82;boss.g.add(hat);const brim=new THREE.Mesh(new THREE.CylinderGeometry(0.34,0.34,0.03,16),M(0x111111));brim.position.y=1.72;boss.g.add(brim);
+ const bag=bx(-0.25,0.05,0.9,1.3,0.25,0.45,M(0x2e7d32),boss.g);const lbl=sprite('HAIEN','#ff5a4a',5);lbl.position.y=3;boss.g.add(lbl);boss.g.visible=false}
+const bossBoat=addBoat('boss',0,0,0,{npc:true,boss:true,t:{max:22,thr:5,sc:1.05}});scene.remove(bossBoat.mesh);bossBoat.mesh=mkBoat(0x7a0f0f,1.05,'rib');bossBoat.x=9999;bossBoat.z=9999;
+// ---------- sykler ----------
+function mkBike(col){const g=new THREE.Group();for(const x of [-0.55,0.55]){const w=new THREE.Mesh(new THREE.TorusGeometry(0.34,0.04,6,18),M(0x111111));w.position.set(x,0.36,0);g.add(w)}
+  const fr=M(col,{metalness:.5,roughness:.35});const bar=(a,b)=>{const d=new V3().subVectors(b,a),l=d.length(),m=new THREE.Mesh(new THREE.CylinderGeometry(0.03,0.03,l,6),fr);m.position.copy(a).add(b).multiplyScalar(.5);m.quaternion.setFromUnitVectors(new V3(0,1,0),d.normalize());g.add(m)};
+  bar(new V3(-0.55,0.36,0),new V3(0,0.4,0));bar(new V3(0,0.4,0),new V3(-0.1,0.85,0));bar(new V3(-0.1,0.85,0),new V3(0.45,0.85,0));bar(new V3(0.45,0.85,0),new V3(0.55,0.36,0));bar(new V3(0,0.4,0),new V3(0.45,0.85,0));bar(new V3(0.45,1.0,-0.25),new V3(0.45,1.0,0.25));bar(new V3(0.45,0.85,0),new V3(0.45,1.0,0));
+  bx(-0.2,0.05,0.88,0.94,-0.08,0.08,M(0x111111),g,true);const r=person(0x2ecc71,{scale:1});scene.remove(r);r.position.set(-0.12,0.15,0);r.scale.setScalar(0.92);r.visible=false;g.add(r);g.userData.rider=r;g.traverse(o=>{if(o.isMesh)o.castShadow=true});scene.add(g);return g}
+const BIKES=[[8,48],[-10,40],[40,170],[-40,200],[Q.hytta.land.x+6,Q.hytta.land.z+4],[Q.utpost.land.x+6,Q.utpost.land.z+4],[Q.fisk.land.x+6,Q.fisk.land.z+4],[Q.fyret.land.x+6,Q.fyret.land.z+4]].map(([x,z],i)=>{const sp=landSpot(x,z);return{x:sp.x,z:sp.z,psi:Math.random()*6,v:0,bike:true,mesh:mkBike([0xe74c3c,0x3498db,0xf1c40f,0x2ecc71][i%4])}});
+const DROPS=[];const dropGeo=new THREE.BoxGeometry(0.5,0.12,0.3),dropMat=M(0x3fbf6a,{emissive:0x1a5a2a});
+function dropCash(p){if(!p||!p.wallet)return;p.wallet=false;const m=new THREE.Mesh(dropGeo,dropMat);scene.add(m);DROPS.push({x:p.x+(Math.random()-.5),z:p.z+(Math.random()-.5),v:20+Math.round(Math.random()*130),t:40,m})}
+function updDrops(dt){for(let i=DROPS.length-1;i>=0;i--){const d=DROPS[i];d.t-=dt;d.m.position.set(d.x,Math.max(landH(d.x,d.z),0)+0.4+Math.sin(G.t*4+i)*0.1,d.z);d.m.rotation.y=G.t*3;
+  const r=P.mode==='heli'||P.mode==='boat'?0:P.mode==='foot'?1.6:3;if(r&&Math.hypot(P.x-d.x,P.z-d.z)<r){money(d.v);beep(1300,0.05,0.03);say('+'+kr(d.v),'good');d.t=0}
+  if(d.t<=0){scene.remove(d.m);DROPS.splice(i,1)}}}
+const BAGS=[];for(let i=0;i<6;i++){const g=new THREE.Mesh(new THREE.SphereGeometry(0.45,10,8),M(0x111111,{roughness:.4}));g.scale.y=0.8;g.visible=false;scene.add(g);BAGS.push(g)}
+const PIZZA=new THREE.Mesh(new THREE.BoxGeometry(0.5,0.25,0.5),M(0xd9a441));PIZZA.visible=false;scene.add(PIZZA);
+const tracer=new THREE.Line(new THREE.BufferGeometry().setFromPoints([new V3(),new V3()]),new THREE.LineBasicMaterial({color:0xffe066}));tracer.frustumCulled=false;scene.add(tracer);tracer.visible=false;let tracerT=0;
+// ---------- våpen ----------
+function pickupMesh(type){const g=new THREE.Group();if(type==='gren'){for(let i=0;i<3;i++){const q=new THREE.Mesh(new THREE.SphereGeometry(0.16,10,8),M(0x3d4a2a));q.position.x=(i-1)*0.36;g.add(q)}}else if(type==='cash'){bx(-0.3,0.3,-0.1,0.1,-0.18,0.18,M(0x3fbf6a),g)}else if(type==='baz'){const c=new THREE.Mesh(new THREE.CylinderGeometry(0.12,0.12,1.4,10),M(0x4b5320));c.rotation.z=Math.PI/2;g.add(c)}else if(type==='bat'){const c=new THREE.Mesh(new THREE.CylinderGeometry(0.05,0.09,1,10),M(0xb5835a));c.rotation.z=0.5;g.add(c)}
+  else{bx(-0.25,0.25,-0.08,0.08,-0.05,0.05,M(0x222222),g);bx(-0.25,-0.1,-0.3,0,-0.05,0.05,M(0x222222),g);if(type==='ammo'){g.children.forEach(m=>m.material=M(0x8a6d1e));}}
+  const ring=new THREE.Mesh(new THREE.TorusGeometry(0.8,0.05,6,24),new THREE.MeshBasicMaterial({color:0xffd23f}));ring.rotation.x=Math.PI/2;ring.position.y=-0.6;g.add(ring);scene.add(g);return g}
+function landSpot(x,z){if(landH(x,z)>0.6&&!BLD.some(b=>x>b[0]-1&&x<b[1]+1&&z>b[2]-1&&z<b[3]+1))return{x,z};const f=freeSpot();return f}
+const PICK=[{type:'bat',...landSpot(-33,96)},{type:'gun',x:-288,z:-300},{type:'gun',x:-290,z:112},{type:'cash',x:340,z:-255},{type:'cash',x:255,z:118},{type:'cash',x:-478,z:-58},{type:'baz',x:36,z:211},{type:'gren',x:36,z:233},{type:'gren',x:-470,z:-40}];
+PICK.forEach(p=>{p.mesh=pickupMesh(p.type);p.cool=0});
+const inHand=new THREE.Group();me.userData.arms[1].add(inHand);inHand.position.set(0,-0.6,0);
+const batM=new THREE.Mesh(new THREE.CylinderGeometry(0.04,0.07,0.9,8),M(0xb5835a));batM.position.set(0.35,0,0);batM.rotation.z=Math.PI/2;inHand.add(batM);
+const gunM=bx(0,0.28,-0.06,0.06,-0.04,0.04,M(0x222222),inHand);
+const bazM=new THREE.Mesh(new THREE.CylinderGeometry(0.11,0.11,1.3,10),M(0x4b5320));bazM.rotation.z=Math.PI/2;bazM.position.set(0.1,1.5,0.28);me.add(bazM);
+if(!save.wsel)save.wsel='pistol';
+function weapHud(){const baz=save.baz&&save.wsel==='bazooka';bazM.visible=!!baz;batM.visible=!!save.bat&&!baz;gunM.visible=!save.bat&&!!save.gun&&!baz;
+  $('mWeap').textContent=[save.bat?'Balltre':'',save.gun?'Pistol ∞':'',save.baz?'Bazooka':'',save.gren?'Granater '+save.gren:''].filter(Boolean).join(' · ')+(save.gun&&save.baz?' (valgt: '+save.wsel+')':'')}
+function updPick(dt){for(const p of PICK){if(p.cool>0){p.cool-=dt;p.mesh.visible=false;continue}p.mesh.visible=true;p.mesh.position.set(p.x,landH(p.x,p.z)+1.1+Math.sin(G.t*2)*0.15,p.z);p.mesh.rotation.y=G.t*1.5;
+  if(P.mode==='foot'&&Math.hypot(P.x-p.x,P.z-p.z)<2){if(p.type==='bat'){if(save.bat)continue;save.bat=true;say('Du fant et balltre! Slag blir mye kraftigere.','good')}
+    else if(p.type==='gun'){if(save.gun)continue;save.gun=true;save.wsel='pistol';say('Du fant en pistol! Den går aldri tom for kuler.','good')}
+    else if(p.type==='baz'){if(save.baz)continue;save.baz=true;save.wsel='bazooka';say('BAZOOKA! Trykk Skyt – og hold avstand til smellet.','good');big('BAZOOKA')}
+    else if(p.type==='gren'){save.gren=(save.gren||0)+5;say('Granater +5! Trykk «Kast granat».','good')}
+    else{money(200);say('Du fant en pengebunt: +200 kr','good')}p.cool=p.type==='cash'?90:120;store();beep(900,0.1);weapHud()}}}
+// ---------- gjenger ----------
+const GANGS=[{n:'Haiens gjeng',key:'turfB',col:0x8e1c1c,c:{x:Q.bukta.land.x-14,z:Q.bukta.land.z},inc:1500},{n:'Bryggegjengen',key:'turfT',col:0x5b2c6f,c:landSpot(-100,135),inc:1000}];
+const GM=[];const VAKT={n:'Bankvaktene',key:'_vakt',col:0x1c2833,c:{x:-40,z:207},inc:0,noTurf:true};
+for(const g of GANGS){g.hostile=false;for(let i=0;i<5;i++){let x,z;for(let k=0;k<30;k++){const a=Math.random()*6.28,d=3+Math.random()*13;x=g.c.x+Math.cos(a)*d;z=g.c.z+Math.sin(a)*d;if(landH(x,z)>0.5&&!BLD.some(b=>x>b[0]-1&&x<b[1]+1&&z>b[2]-1&&z<b[3]+1))break}
+  const m=person(g.col,{fem:i===2,style:1});bx(-0.15,0.15,1.68,1.74,-0.16,0.16,M(g.col),m,true);const gun=bx(0,0.3,-0.06,0.06,-0.04,0.04,M(0x111111),m.userData.arms[1],true);gun.position.y=-0.6;
+  GM.push({g:m,gang:g,x,z,hx:x,hz:z,psi:Math.random()*6,st:'idle',t:0,hits:0,fireT:1+Math.random()*2,wallet:true,walk:0})}}
+function gangActive(g){return !save[g.key]}
+function dailyIncome(){let inc=0;for(const g of GANGS)if(save[g.key])inc+=g.inc;if(inc){money(inc);say('God morgen! Inntekt fra områdene dine: +'+kr(inc),'good')}}
+function gangHit(m,strong){if(m.st==='down')return;m.hits++;m.gang.hostile=true;if(strong||m.hits>=2||save.bat||save.str>=5){m.st='down';m.t=25;m.hits=0;m.wallet=true;say(m.gang.n+': en er slått ut! Ran ham for penger og våpen.','good');checkTurf(m.gang)}else say('Han tåler mer!')}
+function checkTurf(g){if(g.noTurf)return;const ms=GM.filter(m=>m.gang===g);if(ms.every(m=>m.st==='down')&&!save[g.key]){save[g.key]=true;store();addCool(250,'');big('OMRÅDET ER DITT');say('Du har tatt over territoriet til '+g.n+'! Du får '+kr(g.inc)+' hver morgen.','good');setTimeout(()=>ms.forEach(m=>m.g.visible=false),20000)}}
+function updGang(dt){for(const m of GM){const g=m.gang;if(!gangActive(g)||(g.noTurf&&!m.g.visible)){continue}const d=Math.hypot(P.x-m.x,P.z-m.z);
+  if(m.st==='down'){m.t-=dt;if(m.t<=0){m.st='idle';m.hits=0;say(g.n+': han reiste seg!','bad')}continue}
+  if(d<24&&!G.hidden)g.hostile=true;
+  if(g.hostile&&d<34){m.psi=Math.atan2(P.z-m.z,P.x-m.x);if(d>11){const nx=m.x+Math.cos(m.psi)*2.6*dt,nz=m.z+Math.sin(m.psi)*2.6*dt;if(landH(nx,nz)>0.5&&!BLD.some(b=>nx>b[0]&&nx<b[1]&&nz>b[2]&&nz<b[3])){m.x=nx;m.z=nz;m.walk+=dt*6}}
+    m.fireT-=dt;if(m.fireT<=0){m.fireT=1.4+Math.random()*1.2;shotSound();const fast=(P.mode!=='foot')||Math.hypot(J.x,J.y)>0.8;const hit=Math.random()<(fast?0.16:0.32)&&P.mode!=='tank';
+      tracerTo(m.x+Math.cos(m.psi)*0.5,landH(m.x,m.z)+1.35,m.z+Math.sin(m.psi)*0.5,P.x+(hit?0:(Math.random()-.5)*4),(P.mode==='foot'?P.y:landH(P.x,P.z))+1.2,P.z+(hit?0:(Math.random()-.5)*4));
+      if(hit)hurt(8+Math.round(Math.random()*7),g.n+' skyter på deg!')}}
+  else{if(d>60)g.hostile=false;const dx=m.hx-m.x,dz=m.hz-m.z,dd=Math.hypot(dx,dz);if(dd>2){m.x+=dx/dd*1.2*dt;m.z+=dz/dd*1.2*dt;m.psi=Math.atan2(dz,dx);m.walk+=dt*3}else if(Math.random()<dt*0.2){m.hx=g.c.x+(Math.random()-.5)*24;m.hz=g.c.z+(Math.random()-.5)*24;if(landH(m.hx,m.hz)<0.5){m.hx=m.x;m.hz=m.z}}}}}
+function renderGang(){for(const m of GM){if(!gangActive(m.gang)&&m.st!=='down'){m.g.visible=false;continue}if(!m.g.visible&&gangActive(m.gang)&&!m.gang.noTurf)m.g.visible=true;if(!m.g.visible)continue;m.g.position.set(m.x,landH(m.x,m.z)+(m.st==='down'?0.18:0),m.z);m.g.rotation.set(0,-m.psi,m.st==='down'?Math.PI/2:0);
+  const sw=m.st==='down'?0:Math.sin(m.walk)*0.6;m.g.userData.legs[0].rotation.z=sw;m.g.userData.legs[1].rotation.z=-sw;m.g.userData.arms[1].rotation.z=m.gang.hostile&&m.st!=='down'?1.5:0}}
+for(let i=0;i<4;i++){const m=person(0x1c2833);bx(-0.16,0.16,1.12,1.18,-0.25,0.25,M(0xf2d21f),m,true);const gun=bx(0,0.3,-0.06,0.06,-0.04,0.04,M(0x111111),m.userData.arms[1],true);gun.position.y=-0.6;m.visible=false;GM.push({g:m,gang:VAKT,x:0,z:0,hx:0,hz:0,psi:0,st:'idle',t:0,hits:0,fireT:2,wallet:true,walk:0})}
+GM.forEach(m=>{if(!gangActive(m.gang))m.g.visible=false});
+// ---------- skyting, raketter, eksplosjoner ----------
+function findTarget(range,cone){let best=null,bs=1e9;const cand=[...peds.filter(p=>p.st!=='down').map(p=>({o:p,k:'ped'})),...(cop.st==='out'?[{o:cop,k:'cop'}]:[]),...(boss.g.visible&&boss.st!=='down'&&boss.st!=='boat'?[{o:boss,k:'boss'}]:[]),...GM.filter(m=>m.g.visible&&m.st!=='down'&&gangActive(m.gang)).map(m=>({o:m,k:'gang'}))];
+  for(const c of cand){const dx=c.o.x-P.x,dz=c.o.z-P.z,d=Math.hypot(dx,dz);if(d>range||d<0.3)continue;const a=Math.abs(ang(Math.atan2(dz,dx)-P.psi));if(a>cone)continue;const sc=d+a*25;if(sc<bs){bs=sc;best=c}}return best}
+const PROJ=[],EXP=[];const rGeo=new THREE.CylinderGeometry(0.09,0.09,0.8,8);rGeo.rotateZ(Math.PI/2);let fireCD=0;
+function boomSound(){audio();if(!AC)return;const b=AC.createBuffer(1,AC.sampleRate*1.2,AC.sampleRate),d=b.getChannelData(0);let l=0;for(let i=0;i<d.length;i++){l=l*0.97+(Math.random()*2-1)*0.03;d[i]=l*14*Math.pow(1-i/d.length,2)}const s2=AC.createBufferSource();s2.buffer=b;const g=AC.createGain();g.gain.value=0.6;s2.connect(g);g.connect(AC.destination);s2.start()}
+function fireRocket(x,y,z,dx,dz,spd,vy){const m=new THREE.Mesh(rGeo,M(0x4b5320));m.rotation.y=-Math.atan2(dz,dx);scene.add(m);PROJ.push({x,y,z,vx:dx*spd,vy:vy===undefined?0.8:vy,vz:dz*spd,t:0,m});shotSound()}
+function explode(x,y,z){const m=new THREE.Mesh(new THREE.SphereGeometry(1,16,12),new THREE.MeshBasicMaterial({color:0xffa030,transparent:true}));m.position.set(x,y,z);scene.add(m);EXP.push({m,t:0});
+  for(let k=0;k<34;k++)emit(x,y+0.5,z,(Math.random()-.5)*14,2+Math.random()*9,(Math.random()-.5)*14,0.7+Math.random()*1.2,1.4,1);
+  boomSound();G.shake=0.7;const R=7.5;
+  for(const p of peds)if(p.st!=='down'&&Math.hypot(p.x-x,p.z-z)<R){p.st='down';p.t=12;dropCash(p);const a=Math.atan2(p.z-z,p.x-x);p.vx=Math.cos(a)*7;p.vz=Math.sin(a)*7}
+  if(cop.st!=='in'&&Math.hypot(cop.x-x,cop.z-z)<R){cop.st='down';cop.t=15}
+  for(const m of GM)if(m.g.visible&&m.st!=='down'&&gangActive(m.gang)&&Math.hypot(m.x-x,m.z-z)<R)gangHit(m,true);
+  if(!pcar.stolen&&Math.hypot(pcar.x-x,pcar.z-z)<R){if(cop.st==='in'){cop.st='down';cop.t=15;cop.x=pcar.x+2;cop.z=pcar.z}pcar.flip=7;pcar.v=0}
+  for(const c of traffic)if(Math.hypot(c.x-x,c.z-z)<R){c.flip=9;c.sp=0}
+  if(boss.g.visible&&boss.st!=='boat'&&Math.hypot(boss.x-x,boss.z-z)<R){boss.st='down';boss.t=10;boss.hits=0;say('Haien ble slått ut av smellet! Ran ham!','good')}
+  if(Math.hypot(police.x-x,police.z-z)<R+4){police.dis=12;police.u=0;police.v=0}
+  for(const b of npcs)if(Math.hypot(b.x-x,b.z-z)<R+4){b.u=-2}
+  if(P.mode==='foot'&&Math.hypot(P.x-x,P.z-z)<3.5)hurt(40,'Du sto for nær smellet!');
+  addStars(3,'eksplosjon! Hele politiet er varslet.')}
+function updProj(dt){fireCD-=dt;if(G.shake>0)G.shake-=dt;
+  for(let i=PROJ.length-1;i>=0;i--){const p=PROJ[i];p.t+=dt;p.vy-=1.5*dt;p.x+=p.vx*dt;p.y+=p.vy*dt;p.z+=p.vz*dt;p.m.position.set(p.x,p.y,p.z);if(Math.random()<0.6)emit(p.x,p.y,p.z,(Math.random()-.5),0.5,(Math.random()-.5),0.35,0.6,2);
+    p.vy-=p.vy>2?0:0;let hit=p.t>4||p.y<Math.max(landH(p.x,p.z),waveH(p.x,p.z,G.t))||BLD.some(b=>p.x>b[0]&&p.x<b[1]&&p.z>b[2]&&p.z<b[3]&&p.y<20);
+    if(!hit&&pheli.on&&Math.hypot(pheli.x-p.x,pheli.z-p.z,pheli.y+1.5-p.y)<4.5){hit=true;pheli.down=60;say('Du skjøt ned politihelikopteret!','good')}
+    if(!hit)for(const o of [...GM.filter(m=>m.g.visible&&m.st!=='down'),...peds,...(cop.st!=='in'?[cop]:[]),...(boss.g.visible?[boss]:[]),...traffic,pcar,police,...npcs])if(Math.hypot(o.x-p.x,o.z-p.z)<2.2&&p.y<Math.max(0,landH(o.x,o.z))+3){hit=true;break}
+    if(hit){explode(p.x,p.y,p.z);scene.remove(p.m);PROJ.splice(i,1)}}
+  for(let i=EXP.length-1;i>=0;i--){const e=EXP[i];e.t+=dt;e.m.scale.setScalar(1+e.t*16);e.m.material.opacity=Math.max(0,1-e.t*2.2);if(e.t>0.5){scene.remove(e.m);EXP.splice(i,1)}}}
+function tracerTo(x0,y0,z0,x1,y1,z1){tracer.visible=true;tracerT=0.08;const pa=tracer.geometry.attributes.position;pa.setXYZ(0,x0,y0,z0);pa.setXYZ(1,x1,y1,z1);pa.needsUpdate=true}
+$('bShoot').onclick=()=>{audio();
+  if(P.mode==='tank'){if(fireCD>0)return;fireCD=1.3;const t=P.veh,c=Math.cos(t.psi),s2=Math.sin(t.psi);fireRocket(t.x+c*5,landH(t.x,t.z)+2.1,t.z+s2*5,c,s2,70);return}
+  if(P.mode!=='foot')return;
+  if(save.baz&&save.wsel==='bazooka'){if(fireCD>0)return;fireCD=1.6;if(pheli.on&&Math.hypot(pheli.x-P.x,pheli.z-P.z)<140){const dx=pheli.x-P.x,dz=pheli.z-P.z,dh=Math.hypot(dx,dz),dy=pheli.y+1.5-(P.y+1.5),d3=Math.hypot(dh,dy);P.psi=Math.atan2(dz,dx);fireRocket(P.x,P.y+1.5,P.z,dx/dh*(dh/d3),dz/dh*(dh/d3),55,dy/d3*55+dh/55*0.75);return}const t=findTarget(90,0.5);if(t)P.psi=Math.atan2(t.o.z-P.z,t.o.x-P.x);const c=Math.cos(P.psi),s2=Math.sin(P.psi);fireRocket(P.x+c*1.2,P.y+1.5,P.z+s2*1.2,c,s2,45);return}
+  if(!save.gun)return;shotSound();const t=findTarget(45,0.7);
+  if(!t){const c=Math.cos(P.psi),s2=Math.sin(P.psi);tracerTo(P.x,P.y+1.35,P.z,P.x+c*40,P.y+1.2,P.z+s2*40);if(landH(P.x,P.z)>0.4&&Math.hypot(P.x,P.z-200)<200)crime(1,'skudd i byen!');return}
+  const o=t.o,d=Math.hypot(o.x-P.x,o.z-P.z);P.psi=Math.atan2(o.z-P.z,o.x-P.x);const ok=Math.random()<(d<20?0.85:0.55);
+  tracerTo(P.x,P.y+1.35,P.z,o.x+(ok?0:(Math.random()-.5)*3),landH(o.x,o.z)+1.2,o.z+(ok?0:(Math.random()-.5)*3));
+  if(t.k==='boss'){if(boss.st==='hide'){boss.st='shoot';boss.t=6;boss.fireT=0.6}if(ok){boss.hits+=1;if(boss.hits>=(boss.tough?5:3)){boss.st='down';boss.t=8;boss.hits=0;say('Haien er slått ut! Ran ham!','good')}else say('Treff! ('+boss.hits+' av 3)','good')}else say('Bom!');return}
+  if(!ok){say('Bom!');crime(1,'skudd i byen!');return}
+  if(t.k==='cop'){cop.st='down';cop.t=14;addStars(3,'du skjøt mot politiet!');return}
+  if(t.k==='gang'){gangHit(o,true);return}
+  o.st='down';o.t=10;o.vx=Math.cos(P.psi)*2;o.vz=Math.sin(P.psi)*2;dropCash(o);crime(2,'skyting i byen!')};
+const GREN=[];const gGeo=new THREE.SphereGeometry(0.17,10,8);
+$('bGren').onclick=()=>{if(P.mode!=='foot'||!save.gren||fireCD>0)return;fireCD=0.7;save.gren--;store();weapHud();const t=findTarget(25,0.6);if(t)P.psi=Math.atan2(t.o.z-P.z,t.o.x-P.x);
+  const d=t?Math.min(22,Math.hypot(t.o.x-P.x,t.o.z-P.z)):14,c=Math.cos(P.psi),s2=Math.sin(P.psi),vh=d/1.2;const m=new THREE.Mesh(gGeo,M(0x3d4a2a));scene.add(m);GREN.push({x:P.x+c*0.6,y:P.y+1.6,z:P.z+s2*0.6,vx:c*vh,vy:5.5,vz:s2*vh,t:0,m});me.userData.arms[1].rotation.z=2.5;beep(400,0.05,0.03)};
+function updGren(dt){for(let i=GREN.length-1;i>=0;i--){const g=GREN[i];g.t+=dt;g.vy-=9.8*dt;const nx=g.x+g.vx*dt,nz=g.z+g.vz*dt;if(BLD.some(b=>nx>b[0]&&nx<b[1]&&nz>b[2]&&nz<b[3])){g.vx*=-0.4;g.vz*=-0.4}else{g.x=nx;g.z=nz}g.y+=g.vy*dt;
+  const gr=Math.max(landH(g.x,g.z),onQuay(g.x,g.z)?1.3:-0.3)+0.17;if(g.y<gr){g.y=gr;g.vy=Math.abs(g.vy)*0.35;g.vx*=0.6;g.vz*=0.6;if(g.vy>0.5)beep(1200,0.02,0.02)}
+  g.m.position.set(g.x,g.y,g.z);if(g.t>2.2){explode(g.x,g.y,g.z);scene.remove(g.m);GREN.splice(i,1)}}}
+for(const [id,k] of [['bJump','up'],['bDown','dn']]){const el=$(id);el.addEventListener('pointerdown',()=>{HB[k]=true});for(const ev of ['pointerup','pointercancel','pointerleave'])el.addEventListener(ev,()=>{HB[k]=false})}
+$('bNitro').onclick=()=>{const b=P.veh;if(P.mode!=='boat'||!upOf(b).nitro)return;if(b.nitroCD>0){say('Nitro lades … '+Math.ceil(b.nitroCD)+' s');return}b.nitroT=3;b.nitroCD=15;beep(160,0.6,0.06);say('NITRO!','good')};
+$('bWsw').onclick=()=>{save.wsel=save.wsel==='pistol'?'bazooka':'pistol';store();weapHud();say('Valgt våpen: '+save.wsel)};
+// ---------- militærleir og stridsvogn ----------
+{const g=new THREE.Group();world.add(g);const r=MIL.r;bx(r[0],r[1],6,13,r[2],r[3],M(0x5b6340),g);const roof=new THREE.Mesh(new THREE.CylinderGeometry(9,9,16,24,1,false,0,Math.PI),M(0x4b5320));roof.rotation.z=Math.PI/2;roof.rotation.y=0;roof.position.set((r[0]+r[1])/2,13,(r[2]+r[3])/2);roof.scale.set(1,1,0.45);g.add(roof);
+  bx(r[0]-0.05,r[0],6,11,r[2]+3,r[3]-3,M(0x2b2f22),g,true);const sp=sprite('MILITÆRLEIR','#c9d67a',12);sp.position.set(r[0]-1,18,(r[2]+r[3])/2);g.add(sp);
+  for(let z=r[2]-8;z<=r[3]+8;z+=2.5)bx(r[0]-14,r[0]-13.9,6,8,z-0.03,z+0.03,M(0x999999),g,true);}
+const tank={x:30,z:222,psi:Math.PI/2,v:0,tank:true,mesh:new THREE.Group()};scene.add(tank.mesh);
+{const g=tank.mesh,ol=M(0x74844a,{roughness:.8});bx(-3,3,0.6,1.7,-1.5,1.5,ol,g);for(const z of [-1.75,1.75])bx(-3.3,3.3,0,1.15,z-0.38,z+0.38,M(0x202020),g);const tur=new THREE.Group();tur.position.set(-0.3,1.7,0);g.add(tur);bx(-1.3,1.3,0,0.85,-1.05,1.05,ol,tur);
+  const bar=new THREE.Mesh(new THREE.CylinderGeometry(0.12,0.14,3.6,10),ol);bar.rotation.z=Math.PI/2;bar.position.set(2.9,0.45,0);tur.add(bar);g.traverse(o=>{if(o.isMesh)o.castShadow=true})}
+
+function bossSpot(ii){const I=ISL[ii];for(let k=0;k<40;k++){const a=Math.random()*6.28;let x=I.x,z=I.z;for(let d=0;d<I.r*1.4;d+=2){x=I.x+Math.cos(a)*d;z=I.z+Math.sin(a)*d;if(landH(x,z)<0.2)break}
+  const lx=x-Math.cos(a)*9,lz=z-Math.sin(a)*9,bxp=x+Math.cos(a)*10,bzp=z+Math.sin(a)*10;if(landH(lx,lz)>0.6&&landH(lx,lz)<9&&landH(bxp,bzp)<-1.5)return{x:lx,z:lz,bx:bxp,bz:bzp,a}}return null}
+function bossHide(){let ii,sp;for(let k=0;k<20&&!sp;k++){ii=HIDE[Math.floor(Math.random()*HIDE.length)];if(ii===boss.isl)continue;sp=bossSpot(ii)}if(!sp)return;
+  boss.isl=ii;boss.x=sp.x;boss.z=sp.z;boss.st='hide';boss.g.visible=true;bossBoat.x=sp.bx;bossBoat.z=sp.bz;bossBoat.psi=sp.a+Math.PI/2;bossBoat.u=bossBoat.v=bossBoat.r=0;
+  if(G.mis&&G.mis.type==='haien'){const off=Math.random()*6.28;G.mis.goal={x:sp.x+Math.cos(off)*35,z:sp.z+Math.sin(off)*35};G.mis.text='Haien gjemmer seg på '+ISL[ii].n+'. Let i området (gul markør).'}}
+function hurt(n,why){P.hp-=n;P.hurtT=0;const fx=$('hurtFx');fx.classList.add('on');setTimeout(()=>fx.classList.remove('on'),250);say(why+' −'+n+' helse','bad');if(P.hp<=0){P.hp=maxHp();const lost=Math.round(save.money*0.2);money(-lost);G.stars=0;big('SKADET');say('Du våknet på legevakta i Byen. Regningen ble '+kr(lost)+'.','bad');
+  if(P.mode==='boat'){const b=P.veh;b.x=Q.byen.dock.x;b.z=Q.byen.dock.z;b.u=b.v=b.r=0}else{P.mode='foot';P.veh=null;me.visible=true;P.x=Q.byen.land.x;P.z=Q.byen.land.z+4}car=myCar;BIKES.forEach(k=>k.mesh.userData.rider.visible=false);if(G.mis&&G.mis.type==='heist')endMis(false,'Du ble skadet – byttet fra Sentralbanken er tapt.');if(boss.st!=='off')bossHide()}}
+function shotSound(){audio();if(!AC)return;const b=AC.createBuffer(1,AC.sampleRate*0.25,AC.sampleRate),d=b.getChannelData(0);for(let i=0;i<d.length;i++)d[i]=(Math.random()*2-1)*Math.pow(1-i/d.length,3);const s2=AC.createBufferSource();s2.buffer=b;const g=AC.createGain();g.gain.value=0.35;s2.connect(g);g.connect(AC.destination);s2.start()}
+function updBoss(dt){if(boss.st==='off')return;const d=Math.hypot(P.x-boss.x,P.z-boss.z);
+  if(boss.st==='hide'){if(d<30){boss.st='alert';boss.t=4.5;say('Haien har sett deg! Slå ham ned og ran ham før han trekker våpen!','bad');beep(500,0.2)}}
+  else if(boss.st==='alert'){boss.t-=dt;boss.psi=Math.atan2(P.z-boss.z,P.x-boss.x);if(boss.t<=0){boss.st='shoot';boss.t=6;boss.fireT=0.4;say('Han skyter! Kom deg i dekning eller kjør vekk!','bad')}}
+  else if(boss.st==='shoot'){boss.t-=dt;boss.fireT-=dt;boss.psi=Math.atan2(P.z-boss.z,P.x-boss.x);
+    if(boss.fireT<=0&&d<45){boss.fireT=boss.tough?0.75:1.1;shotSound();tracer.visible=true;tracerT=0.08;const pa=tracer.geometry.attributes.position;pa.setXYZ(0,boss.x+Math.cos(boss.psi)*0.5,landH(boss.x,boss.z)+1.35,boss.z+Math.sin(boss.psi)*0.5);
+      const fast=P.mode==='boat'&&Math.hypot(P.veh.u,P.veh.v)>9;const hitc=(fast?0.25:0.55)*(d<20?1.2:0.8);const miss=Math.random()>hitc;pa.setXYZ(1,P.x+(miss?(Math.random()-.5)*4:0),(P.mode==='foot'?P.y+1.2:1.2),P.z+(miss?(Math.random()-.5)*4:0));pa.needsUpdate=true;
+      if(!miss)hurt(20+Math.round(Math.random()*10),'Pang! Du ble truffet.')}
+    if(boss.t<=0){boss.st='flee';say('Haien løper mot båten sin!','bad')}}
+  else if(boss.st==='flee'){const dx=bossBoat.x-boss.x,dz=bossBoat.z-boss.z,dd=Math.hypot(dx,dz);if(dd<3){boss.st='boat';boss.g.visible=false;let ii;do{ii=HIDE[Math.floor(Math.random()*HIDE.length)]}while(ii===boss.isl);boss.next=bossSpot(ii);boss.nextI=ii}
+    else{const nx=boss.x+dx/dd*5*dt,nz=boss.z+dz/dd*5*dt;boss.x=nx;boss.z=nz;boss.psi=Math.atan2(dz,dx)}}
+  else if(boss.st==='boat'){const n=boss.next;if(!n){bossHide();return}const [t,r]=aiSteer(bossBoat,n.bx,n.bz,1,dt);boatStep(bossBoat,t,r,dt);
+    if(G.mis&&G.mis.type==='haien'){G.mis.goal={x:bossBoat.x,z:bossBoat.z};G.mis.text='Haien flykter i båt! Følg etter ham.'}
+    if(Math.hypot(n.bx-bossBoat.x,n.bz-bossBoat.z)<12){boss.isl=boss.nextI;boss.x=n.x;boss.z=n.z;boss.st='hide';boss.g.visible=true;bossBoat.u=bossBoat.v=bossBoat.r=0;
+      if(G.mis&&G.mis.type==='haien'){const off=Math.random()*6.28;G.mis.goal={x:n.x+Math.cos(off)*30,z:n.z+Math.sin(off)*30};G.mis.text='Haien har gått i land på '+ISL[boss.isl].n+'. Finn ham!'}}}
+  else if(boss.st==='down'){boss.t-=dt;if(boss.t<=0){boss.st='shoot';boss.t=5;boss.fireT=0.8;say('Haien reiste seg – han skyter!','bad')}}
+  if(tracerT>0){tracerT-=dt;if(tracerT<=0)tracer.visible=false}}
+function buy(price,fn){return{btn:'Kjøp',dis:save.money<price,fn:()=>{money(-price);fn();store();hud()}}}
+function robPlace(p,lo,hi,stars,needW,cd){return{t:'Ran '+p.n.toLowerCase(),d:needW?'Krever balltre eller pistol. Gir '+stars+' stjerner.':'Ulovlig. Gir '+stars+' stjerne'+(stars>1?'r':'')+'.',btn:'Ran',dis:p.cool>0,fn:()=>{if(needW&&!save.bat&&!save.gun){say('Du trenger våpen for å rane '+p.n.toLowerCase()+'.','bad');return}
+  const g=lo+Math.round(Math.random()*(hi-lo));money(g);p.cool=cd;addStars(stars,'ran av '+p.n.toLowerCase()+'!');if(stars>=3)G.resp=Math.min(G.resp,6+(save.scanner?8:0));big('+'+kr(g))}}}
+function shirt(){me.children[2].material.color.set(PCOL[Math.floor(Math.random()*8)]).convertSRGBToLinear()}
+function dropStar(){if(G.stars>0&&(pcar.d||999)>40){G.stars--;G.starT=0;say('Nye klær – politiet kjenner deg ikke igjen. Én stjerne mindre.','good')}}
+function maxHp(){return 100+save.str*5}
+const QUIZ=[['Hvilken side skal røde staker være på når du går UT fra havna?',['Styrbord (høyre)','Babord (venstre)','Det spiller ingen rolle'],0],
+ ['Hva skal du gjøre når du nærmer deg en person i sjøen med båten?',['Sette gassen i nøytral','Kjøre forbi i full fart','Rygge rett mot personen'],0],
+ ['Hva gjør en dødmannsknapp?',['Stopper motoren hvis du faller over bord','Starter motoren','Slår på lyset'],0],
+ ['To båter møtes rett forfra. Hva gjør begge?',['Går til styrbord','Går til babord','Stopper helt'],0],
+ ['Hva viser lastdiagrammet til en kran?',['Hvor tungt kranen kan løfte ved hver radius','Hvor høy kranen er','Hvor fort katten går'],0],
+ ['Hva er død vinkel på en lastebil?',['Et område sjåføren ikke ser i speilene','Vinkelen på rattet','En type sving'],0],
+ ['Når skal sikkerhetsspaken på en gravemaskin være oppe (låst)?',['Når du går inn og ut og ved start av motor','Bare når du graver','Aldri'],0],
+ ['Hva betyr et nordmerke?',['Pass nord for merket','Pass sør for merket','Ankerplass'],0]];
+function openPlace(p){const T=p.type;let it=[];
+  if(T==='police')it=[{t:'Etterlysning: '+G.stars+' stjerner',d:G.stars?'Du kan melde deg selv og betale boten. Da er du fri.':'Du er ikke etterlyst. Bra!'},
+    {t:'Betal boten – '+kr(800*G.stars),d:'Stjernene forsvinner, og politiet slutter å jage deg.',btn:'Betal',dis:!G.stars||save.money<800*G.stars,fn:()=>{money(-800*G.stars);G.stars=0;G.chasing=false;say('Boten er betalt. Du er en fri mann.','good')}},
+    {t:'Tips om Haien – 500 kr',d:'Politiet forteller hvilken øy Haien gjemmer seg på (krever aktivt Haien-oppdrag).',btn:'Kjøp tips',dis:save.money<500||!(G.mis&&G.mis.type==='haien')||boss.st==='off',fn:()=>{money(-500);G.mis.goal={x:boss.x,z:boss.z};say('Tips: Haien er på '+ISL[boss.isl].n+'. Markøren viser nøyaktig sted!','good')}}];
+  if(T==='cinema')it=[{t:'Se film – 120 kr',d:'Slapp av i mørket. Full helse, +20 kulhet. Er du etterlyst, mister politiet sporet.',...buy(120,()=>{P.hp=maxHp();addCool(20,'');if(G.stars&&(pcar.d||999)>40){G.stars=0;G.chasing=false;say('Etter filmen har politiet glemt deg.','good')}else say('God film!','good');big('🎬')})},
+    {t:'Popcorn – 60 kr',d:'+15 helse.',...buy(60,()=>{P.hp=Math.min(maxHp(),P.hp+15)})},robPlace(p,300,800,2,false,120)];
+  if(T==='library'){const q=QUIZ[Math.floor(Math.random()*QUIZ.length)];const ok=q[2],ord=[0,1,2].sort(()=>Math.random()-.5);
+    it=[{t:'Les og lær: '+q[0],d:'Riktig svar gir 150 kr og +20 kulhet. Feil svar koster ingenting.'},...ord.map(i=>({t:q[1][i],d:'',btn:'Svar',dis:(p.cool||0)>0,fn:()=>{p.cool=20;if(i===ok){money(150);addCool(20,'');say('Riktig! Kunnskap lønner seg.','good')}else say('Feil. Riktig svar: '+q[1][ok],'bad')}}))]}
+  if(T==='rest')it=[{t:'Dagens fisk – 250 kr',d:'Full helse, +10 kulhet.',...buy(250,()=>{P.hp=maxHp();addCool(10,'')})},{t:'Hummer – 1 800 kr',d:'Luksusmiddag. +70 kulhet.',...buy(1800,()=>{P.hp=maxHp();addCool(70,'');big('🦞')})},robPlace(p,500,1400,2,false,150)];
+  if(T==='park')it=[{t:'Sportsbil – 15 000 kr',d:'Gul sportsbil, ca. 120 km/t. +150 kulhet.',...buy(15000,()=>{save.scar=true;addCool(150,'');carLook();say('Sportsbilen står klar!','good')}),dis:save.money<15000||save.scar},
+    {t:'Gjemmested',d:'Parkeringshuset er et gjemmested. Kjør eller gå inn hit når du er etterlyst.'}];
+  if(T==='bank')it=[{t:'Saldo: '+kr(save.bank),d:'Penger i banken er trygge. Du mister dem ikke ved arrestasjon eller på legevakta. Du får 1 % rente hvert minutt (maks 400 kr).'},
+    {t:'Sett inn alt',d:'Sett inn '+kr(save.money)+'.',btn:'Sett inn',dis:save.money<1,fn:()=>{save.bank+=save.money;save.money=0;store();say('Pengene er trygt i banken.','good')}},
+    {t:'Ta ut 1 000 kr',d:'',btn:'Ta ut',dis:save.bank<1000,fn:()=>{save.bank-=1000;money(1000)}},
+    {t:'Ta ut alt',d:'Ta ut '+kr(save.bank)+'.',btn:'Ta ut',dis:save.bank<1,fn:()=>{const b=save.bank;save.bank=0;money(b)}},
+    robPlace(p,6000,15000,3,true,300)];
+  if(T==='gold')it=[{t:'Gullring – 3 000 kr',d:'+90 kulhet.',...buy(3000,()=>addCool(90,''))},{t:'Diamantklokke – 15 000 kr',d:'+380 kulhet. Skjærgårdens fineste.',...buy(15000,()=>{addCool(380,'');big('💎')})},robPlace(p,2500,7000,3,true,240)];
+  if(T==='gas')it=[{t:'Drivstoffkanne – 180 kr',d:'Fyller 40 % på '+(lastBoat()?lastBoat().t.name:'båten din')+'.',...buy(180,()=>{const b=lastBoat();if(b)b.fuel=Math.min(1,b.fuel+0.4)}),dis:save.money<180||!lastBoat()},{t:'Energidrikk – 45 kr',d:'+25 helse.',...buy(45,()=>{P.hp=Math.min(maxHp(),P.hp+25)})},robPlace(p,300,900,2,false,120)];
+  if(T==='games')it=[{t:'Spillkonsoll – 4 500 kr',d:'+110 kulhet.',...buy(4500,()=>addCool(110,''))},{t:'Nytt spill – 700 kr',d:'+15 kulhet.',...buy(700,()=>addCool(15,''))},robPlace(p,400,1100,2,false,120)];
+  if(T==='central'){const ready=(G.heistCD||0)<=0;it=[{t:'Sentralbanken',d:'Her ligger skjærgårdens gullreserve. Hvelvet tar 25 sekunder å bore opp, og vaktene skyter. Etterpå må du bære byttet til et gjemmested, eller riste av deg politiet, før pengene er dine. Blir du tatt, mister du alt.'},
+    {t:'Ran Sentralbanken',d:ready?'Krever pistol eller bazooka. Bytte: 50 000–100 000 kr. Gir 3 stjerner og helikopter med en gang.':'Banken er på vakt etter forrige ran. Prøv igjen om '+Math.ceil(G.heistCD)+' s.',btn:'Start ranet',dis:!ready||!!G.mis,fn:()=>{if(!save.gun&&!save.baz){say('Du trenger pistol eller bazooka for dette.','bad');return}startMis('heist',{bank:p})}}]}
+  if(T==='gym')it=[{t:'Styrke: '+save.str+' av 10',d:'Styrke gir mer helse og kraftigere slag. Med styrke 5 slår du Haien ned på ett slag.'},
+    {t:'Treningsøkt – 250 kr',d:'+1 styrke, +5 maks helse, +10 kulhet.',...buy(250,()=>{if(save.str>=10){say('Du er allerede i toppform!');money(250);return}save.str++;P.hp=maxHp();addCool(10,'');big('+1 STYRKE')}),dis:save.money<250||save.str>=10},
+    {t:'Proteinshake – 80 kr',d:'Full helse.',...buy(80,()=>{P.hp=maxHp();say('Full helse!','good')})}];
+  if(T==='clothes')it=[{t:'Hettegenser – 400 kr',d:'Bytt klær: fjerner én stjerne hvis politiet ikke ser deg.',...buy(400,()=>{shirt();dropStar()})},
+    {t:'Caps – 250 kr',d:'+8 kulhet.',...buy(250,()=>addCool(8,''))},
+    {t:'Designerjakke – 6 000 kr',d:'+160 kulhet og fjerner én stjerne.',...buy(6000,()=>{shirt();addCool(160,'');dropStar()})},
+    {t:'Dress – 12 000 kr',d:'Skjærgårdens skarpeste. +320 kulhet.',...buy(12000,()=>{me.children[2].material.color.set(0x111111);addCool(320,'')})},robPlace(p,300,900,2,false,120)];
+  if(T==='elec')it=[{t:'Mobiltelefon – 2 500 kr',d:'+50 kulhet. Slep koster bare 200 kr.',...buy(2500,()=>{save.phone=true;addCool(50,'')}),dis:save.money<2500||save.phone},
+    {t:'Politiskanner – 4 000 kr',d:'Du hører politiradioen og får 8 sekunder ekstra før politiet kommer.',...buy(4000,()=>{save.scanner=true;addCool(30,'')}),dis:save.money<4000||save.scanner},
+    {t:'Høyttaler – 1 200 kr',d:'+25 kulhet.',...buy(1200,()=>addCool(25,''))},robPlace(p,400,1200,2,false,120)];
+  if(T==='sport')it=[{t:'Joggesko – 900 kr',d:'Du løper 35 % fortere.',...buy(900,()=>{save.shoes=true;addCool(10,'')}),dis:save.money<900||save.shoes},
+    {t:'Våtdrakt – 1 100 kr',d:'Du svømmer dobbelt så fort.',...buy(1100,()=>{save.wet=true;addCool(10,'')}),dis:save.money<1100||save.wet},
+    {t:'Redningsvest – 300 kr',d:'Sjøvett! +15 kulhet.',...buy(300,()=>addCool(15,''))},robPlace(p,200,700,1,false,120)];
+  if(T==='fish')it=[{t:'Fiskesuppe – 90 kr',d:'Full helse.',...buy(90,()=>{P.hp=maxHp();say('Nydelig suppe!','good')})},{t:'Reker – 150 kr',d:'+5 kulhet.',...buy(150,()=>addCool(5,''))},robPlace(p,100,350,1,false,90)];
+  if(T==='ice')it=[{t:'Softis – 40 kr',d:'+10 helse.',...buy(40,()=>{P.hp=Math.min(maxHp(),P.hp+10)})},robPlace(p,80,250,1,false,90)];
+  if(T==='souv')it=[{t:'Skjærgårdscaps – 300 kr',d:'+15 kulhet.',...buy(300,()=>addCool(15,''))},{t:'Fyrlykt-modell – 900 kr',d:'+30 kulhet.',...buy(900,()=>addCool(30,''))},robPlace(p,150,400,1,false,90)];
+  if(T==='hotdog')it=[{t:'Pølse med lompe – 45 kr',d:'+20 helse.',...buy(45,()=>{P.hp=Math.min(maxHp(),P.hp+20)})},robPlace(p,80,250,1,false,90)];
+  openMenu(p.n,it)}
+function carLook(){if(save.scar)myCar.mesh.userData.body.color.set(0xf5c518).convertSRGBToLinear()}
+function lastBoat(){return P.mode==='boat'?P.veh:Object.values(myBoats).sort((a,b)=>Math.hypot(a.x-P.x,a.z-P.z)-Math.hypot(b.x-P.x,b.z-P.z))[0]}
+function witnesses(x,z){const w=peds.filter(p=>p.st!=='down'&&Math.hypot(p.x-x,p.z-z)<30).length;const pol=Math.hypot(pcar.x-x,pcar.z-z)<70;return{w,pol}}
+function crime(n,why){const {w,pol}=witnesses(P.x,P.z);if(w>0||pol||n>=2)addStars(n,why);else say('Ingen så det …','bad');
+  for(const p of peds)if(p.st!=='down'&&Math.hypot(p.x-P.x,p.z-P.z)<35){p.st='flee';p.t=8}}
+function attack(kind){if(P.mode!=='foot'||atk>0)return;atk=0.35;atkKind=kind;audio();
+  const fx=Math.cos(P.psi),fz=Math.sin(P.psi);const reach=(kind==='spark'?1.9:save.bat?2.3:1.5)+save.str*0.03;
+  const hit=peds.find(p=>p.st!=='down'&&Math.hypot(p.x-P.x,p.z-P.z)<reach+0.4&&((p.x-P.x)*fx+(p.z-P.z)*fz)>0.2);
+  {const gm=GM.find(m=>m.g.visible&&m.st!=='down'&&gangActive(m.gang)&&Math.hypot(m.x-P.x,m.z-P.z)<reach+0.5&&((m.x-P.x)*fx+(m.z-P.z)*fz)>0.2);if(gm){beep(140,0.08,0.08);gangHit(gm,false);return}}
+  if(cop.st==='out'&&Math.hypot(cop.x-P.x,cop.z-P.z)<reach+0.5&&((cop.x-P.x)*fx+(cop.z-P.z)*fz)>0.2){beep(140,0.08,0.08);cop.hits++;if(cop.hits>=2||save.bat||save.str>=5){cop.st='down';cop.t=12;cop.hits=0;say('Politimannen er slått ut! Nå står politibilen tom …','good')}else say('Han tåler mer – slå igjen!');addStars(Math.min(3,G.stars+1),'angrep på politiet!');return}
+  if(boss.g.visible&&(boss.st==='alert'||boss.st==='shoot'||boss.st==='hide')&&Math.hypot(boss.x-P.x,boss.z-P.z)<reach+0.5&&((boss.x-P.x)*fx+(boss.z-P.z)*fz)>0.2){beep(140,0.08,0.08);boss.hits++;
+    if(boss.hits>=(boss.tough?3:2)||(save.bat&&kind==='slag'&&(!boss.tough||boss.hits>=2))||(save.str>=5&&!boss.tough)){boss.st='down';boss.t=7;boss.hits=0;say('Haien er slått ned! Ran ham – fort!','good')}else{boss.st='alert';boss.t=Math.min(boss.t||2,2);say('Han tåler mer … slå igjen!')}return}
+  if(hit){beep(140,0.08,0.08);hit.st='down';hit.t=6+Math.random()*3;hit.vx=fx*(kind==='spark'?3:1.8);hit.vz=fz*(kind==='spark'?3:1.8);crime(1,kind==='spark'?'du sparket en person.':'du slo en person.')}}
+$('bJump').onclick=()=>{if(P.mode==='bike'){if(!P.air){P.vy=6.2;P.air=true}return}if(P.mode!=='foot'||P.air)return;const swim=landH(P.x,P.z)<0.1&&!onQuay(P.x,P.z);if(swim)return;P.vy=7.6;P.air=true};
+$('bHit').onclick=()=>attack('slag');$('bKick').onclick=()=>attack('spark');
+function updPeople(dt){
+  for(const p of peds){
+    if(p.st==='down'){p.t-=dt;p.x+=(p.vx||0)*dt;p.z+=(p.vz||0)*dt;p.vx*=1-dt*4;p.vz*=1-dt*4;if(p.t<=0){p.st='flee';p.t=10;if(Math.random()<0.5)p.wallet=true}continue}
+    let sp=1.3;if(p.st==='flee'){sp=4.2;p.t-=dt;if(p.t<=0)p.st='walk';const dx=p.x-P.x,dz=p.z-P.z,d=Math.hypot(dx,dz)||1;p.tgt={x:p.x+dx/d*20,z:p.z+dz/d*20}}
+    const dx=p.tgt.x-p.x,dz=p.tgt.z-p.z,d=Math.hypot(dx,dz);if(d<1.5&&p.st==='walk'){p.tgt=freeSpot();continue}
+    const nx=p.x+dx/d*sp*dt,nz=p.z+dz/d*sp*dt;
+    if(BLD.some(b=>nx>b[0]&&nx<b[1]&&nz>b[2]&&nz<b[3])||landH(nx,nz)<0.5){p.tgt=freeSpot();continue}
+    p.x=nx;p.z=nz;p.psi=Math.atan2(dz,dx);p.walk+=dt*sp*2.2;
+    if(P.mode==='car'&&Math.abs(car.v)>3&&Math.hypot(car.x-p.x,car.z-p.z)<2.2){p.st='down';p.t=7;p.vx=Math.cos(car.psi)*car.v*0.4;p.vz=Math.sin(car.psi)*car.v*0.4;car.v*=0.85;dropCash(p);beep(120,0.1,0.08);crime(2,'du kjørte på en fotgjenger!')}}
+  for(const c of traffic){if(c.stolen)continue;if(c.flip>0){c.flip-=dt;if(c.flip<=0){c.flip=0;c.sp=0}continue}const x=Math.cos(c.a)*96,z=200+Math.sin(c.a)*96;let block=false;const fx=-Math.sin(c.a),fz=Math.cos(c.a);
+    for(const o of [P,...peds])if(o.st!=='down'){const rx=o.x-x,rz=o.z-z;if(rx*fx+rz*fz>0&&rx*fx+rz*fz<9&&Math.abs(-rx*fz+rz*fx)<2.5)block=true}
+    c.sp+=((block?0:9)-c.sp)*Math.min(1,dt*(block?4:0.8));c.a+=c.sp/96*dt;c.x=x;c.z=z;
+    if(P.mode==='car'&&Math.hypot(car.x-x,car.z-z)<4){if(Math.abs(car.v)>4)crime(1,'du kolliderte med en bil.');car.v*=-0.3}}
+  for(const sh of [...SHOPS,...STALLS])if(sh.cool>0)sh.cool-=dt;if(G.heistCD>0)G.heistCD-=dt;
+  G.intT=(G.intT||0)+dt;if(G.intT>60){G.intT=0;if(save.bank>0){save.bank+=Math.min(400,Math.round(save.bank*0.01));store()}}
+  // landpoliti
+  const onLand=P.mode!=='boat'&&landH(P.x,P.z)>0.4;const chase=G.stars>0&&G.chasing&&onLand&&Math.hypot(P.x,P.z-200)<190;
+  if(G.stars===0&&pcar.stolen&&!(P.mode==='car'&&car===pcar)){pcar.stolen=false;pcar.x=pcar.home.x;pcar.z=pcar.home.z;pcar.v=0;cop.st='in';car=myCar}
+  if(cop.st==='down'){cop.t-=dt;if(cop.t<=0){cop.st='out';cop.hits=0;say('Politimannen reiser seg!','bad')}}
+  else if(cop.st==='out'){const tgtP=chase&&(P.mode==='foot'||P.mode==='bike');const tx2=tgtP?P.x:pcar.x,tz2=tgtP?P.z:pcar.z,dd=Math.hypot(tx2-cop.x,tz2-cop.z);
+    if(!tgtP&&!pcar.stolen&&dd<2.4)cop.st='in';
+    else if(dd>0.9&&!(pcar.stolen&&!tgtP)){const sp=tgtP?5.4:3,nx=cop.x+(tx2-cop.x)/dd*sp*dt,nz=cop.z+(tz2-cop.z)/dd*sp*dt;if(!BLD.some(b=>nx>b[0]&&nx<b[1]&&nz>b[2]&&nz<b[3])&&landH(nx,nz)>0.4){cop.x=nx;cop.z=nz}cop.psi=Math.atan2(tz2-cop.z,tx2-cop.x);cop.walk+=dt*sp*2.2}
+    if(tgtP&&Math.hypot(P.x-cop.x,P.z-cop.z)<1.4&&(P.mode!=='bike'||Math.abs(P.veh.v)<2)){G.arrestT+=dt;if(G.arrestT>1.3)arrest()}}
+  if(pcar.flip>0){pcar.flip-=dt;if(pcar.flip<=0)pcar.flip=0}
+  if(cop.st==='in'&&!pcar.stolen&&!(pcar.flip>0)){
+    const tx=chase?P.x:pcar.home.x,tz=chase?P.z:pcar.home.z;const d=Math.hypot(tx-pcar.x,tz-pcar.z);
+    let des=Math.atan2(tz-pcar.z,tx-pcar.x);for(const off of [0,0.5,-0.5,1,-1,1.6,-1.6]){const a=des+off,ax=pcar.x+Math.cos(a)*6,az=pcar.z+Math.sin(a)*6;if(!BLD.some(b=>ax>b[0]-1&&ax<b[1]+1&&az>b[2]-1&&az<b[3]+1)&&landH(ax,az)>0.6){des=a;break}}
+    const tv=d<(chase?6:2)?0:chase?[0,12,14,16][G.stars]:7;pcar.v+=(tv-pcar.v)*Math.min(1,dt*1.5);pcar.psi+=clamp(ang(des-pcar.psi),-1.6*dt,1.6*dt);
+    const nx=pcar.x+Math.cos(pcar.psi)*pcar.v*dt,nz=pcar.z+Math.sin(pcar.psi)*pcar.v*dt;if(!BLD.some(b=>nx>b[0]&&nx<b[1]&&nz>b[2]&&nz<b[3])&&landH(nx,nz)>0.5){pcar.x=nx;pcar.z=nz}else pcar.v*=0.3;
+    const dp=Math.hypot(P.x-pcar.x,P.z-pcar.z);
+    if(chase&&(P.mode==='foot'||P.mode==='bike')&&dp<16&&Math.abs(pcar.v)<4){cop.st='out';cop.x=pcar.x-Math.sin(pcar.psi)*1.8;cop.z=pcar.z+Math.cos(pcar.psi)*1.8;pcar.v=0;say('Politimannen går ut av bilen! Løp, eller slå ham ut.','bad')}
+    if(chase&&P.mode==='car'&&dp<5&&Math.abs(car.v)<2){G.arrestT+=dt;if(G.arrestT>1.2)arrest()}}
+  else if(!pcar.stolen||car!==pcar)pcar.v*=1-Math.min(1,dt*3);
+  pcar.d=cop.st==='in'&&!pcar.stolen?Math.hypot(P.x-pcar.x,P.z-pcar.z):cop.st==='out'?Math.hypot(P.x-cop.x,P.z-cop.z):999;
+  if(atk>0)atk-=dt}
+// ---------- båtfysikk ----------
+const HULL=[[3.6,0],[2.2,1.2],[2.2,-1.2],[-3.4,1.1],[-3.4,-1.1]];
+function solidQ(x,z){for(const q of QUAYS){if(x>q.r[0]&&x<q.r[1]&&z>q.r[2]&&z<q.r[3])return true}return false}
+function boatStep(b,thr,rud,dt){const t=b.t,sc=t.sc||1;
+  const T=(thr>0?thr*thr*t.thr:-thr*thr*t.thr*0.45)*(b.nitroT>0?2.4:1);const k=t.thr/(t.max*t.max);
+  let du=T*Math.cos(rud*0.5)-0.04*b.u-k*b.u*Math.abs(b.u);const wash=Math.abs(T)*2+Math.abs(b.u);
+  let dr=(b.u>=0||T>0?1:-1)*Math.sin(rud*0.5)*(wash/(1+wash*0.045))*0.13/sc-1.4*b.r;let dv=-1.8*b.v-0.22*b.u*b.r;
+  b.u+=du*dt;b.v+=dv*dt;b.r+=dr*dt;const ox=b.x,oz=b.z,op=b.psi;b.psi+=b.r*dt;b.x+=(b.u*Math.cos(b.psi)-b.v*Math.sin(b.psi))*dt;b.z+=(b.u*Math.sin(b.psi)+b.v*Math.cos(b.psi))*dt;
+  const c=Math.cos(b.psi),s=Math.sin(b.psi);let hit=null;
+  for(const [hx,hz] of HULL){const x=b.x+(hx*c-hz*s)*sc,z=b.z+(hx*s+hz*c)*sc;if(solidQ(x,z)){hit='kai';break}if(landH(x,z)>-0.6){hit='land';break}}
+  if(!hit)for(const o of boats)if(o!==b&&Math.hypot(o.x-b.x,o.z-b.z)<6.5*Math.max(sc,o.t.sc||1)){hit=o;break}
+  if(hit){const imp=Math.hypot(b.u,b.v);b.x=ox;b.z=oz;b.psi=op;b.u*=-0.25;b.v*=-0.25;b.r*=-0.3;return{hit,imp}}return null}
+function aiSteer(b,tx,tz,spd,dt){const d0=Math.atan2(tz-b.z,tx-b.x);let best=d0;for(const off of [0,0.4,-0.4,0.8,-0.8,1.2,-1.2,1.7,-1.7]){const a=d0+off;let ok=true;const ls=1+Math.abs(b.u)/12;for(const L of [12,26,42]){if(landH(b.x+Math.cos(a)*L*ls,b.z+Math.sin(a)*L*ls)>-1.2){ok=false;break}}if(ok){best=a;break}}
+  const df=ang(best-b.psi);const rud=clamp(df*2.2,-1,1);const thr=clamp(spd,0,1)*(Math.abs(df)>1.4?0.4:1);return[thr,rud]}
+// ---------- simulering ----------
+function step(dt){G.t+=dt;for(const k in G.cool)G.cool[k]-=dt;if(toastT>0){toastT-=dt;if(toastT<=0)$('toast').className='toast'}if(bigT>0){bigT-=dt;if(bigT<=0)$('big').className='big'}
+  let jx=J.x+(keys.d?1:0)-(keys.a?1:0),jy=J.y+(keys.w?1:0)-(keys.s?1:0);jx=clamp(jx,-1,1);jy=clamp(jy,-1,1);if(Math.hypot(jx,jy)<0.1)jx=jy=0;
+  // spiller
+  if(P.mode==='foot'){const yaw=camHead()+camYaw;const fx=Math.cos(yaw),fz=Math.sin(yaw);let mx=fx*jy-fz*jx*-1,mz=fz*jy+fx*jx;mx=fx*jy-fz*jx;mz=fz*jy+fx*jx;
+    const mag=Math.hypot(jx,jy),swim=landH(P.x,P.z)<0.1&&!onQuay(P.x,P.z),sp=(swim?(save.wet?3.6:2.0):mag>0.8?(save.shoes?8.2:6):3)*mag;
+    if(mag>0.05){const nx=P.x+mx/mag*sp*dt,nz=P.z+mz/mag*sp*dt;const blocked=BLD.some(b=>nx>b[0]&&nx<b[1]&&nz>b[2]&&nz<b[3])||obsBlock(nx,nz,P.y)||solidBoatAt(nx,nz);if(!blocked){P.x=nx;P.z=nz}P.psi=Math.atan2(mz,mx);P.walk+=dt*sp*2.2}
+    const gnd=groundAt(P.x,P.z,P.y);P.vy-=22*dt;P.y+=P.vy*dt;if(P.y<=gnd){if(P.y<gnd-0.6&&!swim)P.y=gnd;P.y=Math.max(P.y,gnd);if(P.vy<0)P.vy=0;P.air=false}else P.air=P.y>gnd+0.05}
+  else if(P.mode==='boat'){const b=P.veh;let thr=jy,rud=jx;if(b.fuel<=0){thr=0;if((G.cool.fuel||0)<=0){G.cool.fuel=6;say('Tom for drivstoff! Trykk «Ring etter slep» (−500 kr).','bad')}}
+    if(b.nitroT>0){b.nitroT-=dt;thr=1}b.nitroCD=(b.nitroCD||0)-dt;
+    b.thrIn=thr;b.fuel=Math.max(0,b.fuel-Math.abs(thr)*b.t.fuelUse*dt);const h=boatStep(b,thr,rud,dt);
+    if(h&&h.imp>1.5){if(h.hit===police)addStars(3,'du kjørte på politibåten!');else if(h.hit&&h.hit.npc){addStars(1,'kollisjon med en annen båt.');money(-300)}else if(h.imp>3)say('Au! Båten traff '+(h.hit==='kai'?'kaia':'land')+'.','bad')}
+    P.x=b.x;P.z=b.z;P.psi=b.psi;
+    const inHarb=P.z<40&&P.z>-70&&Math.abs(P.x)<170;const kn=Math.hypot(b.u,b.v)*KN;
+    if(inHarb&&kn>5.5){G.speedT+=dt;if(G.speedT>3&&(G.cool.harb||0)<=0){G.cool.harb=8;if(Math.hypot(police.x-P.x,police.z-P.z)<320)addStars(1,'over 5 knop i havna.');else say('Fartsgrense 5 knop i havna! Politiet så det ikke denne gangen.','bad')}}else G.speedT=0;
+    if(b.fuel<=0&&Math.hypot(b.u,b.v)<0.2&&(G.cool.tow||0)<=0&&keys.t){}}
+  else if(P.mode==='heli'){heliStep(dt)}
+  else if(P.mode==='tank'){const t=tank;t.v+=(jy*3.2-0.8*t.v*(jy===0?1:0.15))*dt;t.v=clamp(t.v,-3,9);t.psi+=jx*0.85*dt;const ox=t.x,oz=t.z;t.x+=Math.cos(t.psi)*t.v*dt;t.z+=Math.sin(t.psi)*t.v*dt;
+    const fx=t.x+Math.cos(t.psi)*3.4*Math.sign(t.v||1),fz=t.z+Math.sin(t.psi)*3.4*Math.sign(t.v||1);if(landH(fx,fz)<0.5||BLD.some(b=>fx>b[0]&&fx<b[1]&&fz>b[2]&&fz<b[3])){t.x=ox;t.z=oz;t.v=0}
+    for(const c of traffic)if(!c.flip&&Math.hypot(c.x-t.x,c.z-t.z)<4){c.flip=9;c.sp=0;boomSound();crime(3,'stridsvogna knuste en bil!')}
+    if(!pcar.stolen&&!pcar.flip&&Math.hypot(pcar.x-t.x,pcar.z-t.z)<4){pcar.flip=7;pcar.v=0;if(cop.st==='in'){cop.st='down';cop.t=15;cop.x=pcar.x+2;cop.z=pcar.z}}
+    for(const p of peds)if(p.st!=='down'&&Math.hypot(p.x-t.x,p.z-t.z)<2.6){p.st='down';p.t=10;dropCash(p);p.vx=Math.cos(t.psi)*3;p.vz=Math.sin(t.psi)*3}
+    P.x=t.x;P.z=t.z;P.psi=t.psi}
+  else if(P.mode==='bike'){const k=P.veh,mx=save.shoes?12.5:10;k.v+=((jy>0?jy*3.2:jy*6)-0.15*Math.sign(k.v)*(Math.abs(k.v)>0.1?1:0)-0.012*k.v*Math.abs(k.v))*dt;k.v=clamp(k.v,-2,mx);if(Math.abs(k.v)<0.08&&jy===0)k.v=0;
+    const ox=k.x,oz=k.z;k.psi+=k.v/1.1*Math.tan(jx*0.5)*dt;k.x+=Math.cos(k.psi)*k.v*dt;k.z+=Math.sin(k.psi)*k.v*dt;const fx=k.x+Math.cos(k.psi)*0.7,fz=k.z+Math.sin(k.psi)*0.7;
+    if(landH(fx,fz)<0.3||BLD.some(b=>fx>b[0]&&fx<b[1]&&fz>b[2]&&fz<b[3])||obsBlock(fx,fz,P.y)){k.x=ox;k.z=oz;if(Math.abs(k.v)>5&&(G.cool.cr||0)<=0){G.cool.cr=2;say('Au! Du krasjet med sykkelen.','bad')}k.v*=-0.2}
+    P.x=k.x;P.z=k.z;P.psi=k.psi;const gnd=groundAt(P.x,P.z,P.y);P.vy-=22*dt;P.y+=P.vy*dt;if(P.y<=gnd){P.y=gnd;if(P.vy<0)P.vy=0;P.air=false}else P.air=P.y>gnd+0.05;k.walk=(k.walk||0)+k.v*dt*2.5;
+    for(const p of peds)if(p.st!=='down'&&Math.abs(k.v)>6&&Math.hypot(p.x-k.x,p.z-k.z)<1.4){p.st='down';p.t=6;p.vx=Math.cos(k.psi)*3;p.vz=Math.sin(k.psi)*3;k.v*=0.6;dropCash(p);crime(1,'du syklet ned en person.')}}
+  else if(P.mode==='car'){const acc=jy>0?jy*4.5:jy*7;car.v+=(acc-0.6*Math.sign(car.v)*(Math.abs(car.v)>0.1?1:0)-0.004*car.v*Math.abs(car.v))*dt;car.v=clamp(car.v,-5,car===pcar?32:car.stolen?25:save.scar?34:22);if(Math.abs(car.v)<0.12&&jy===0)car.v=0;
+    const ox=car.x,oz=car.z,op=car.psi;car.psi+=car.v/2.8*Math.tan(jx*0.55)*dt;car.x+=Math.cos(car.psi)*car.v*dt;car.z+=Math.sin(car.psi)*car.v*dt;
+    const fx=car.x+Math.cos(car.psi)*2.3,fz=car.z+Math.sin(car.psi)*2.3,bx2=car.x-Math.cos(car.psi)*2.3,bz=car.z-Math.sin(car.psi)*2.3;
+    if(landH(fx,fz)<0.5||landH(bx2,bz)<0.5||BLD.some(b=>(fx>b[0]&&fx<b[1]&&fz>b[2]&&fz<b[3])||(car.x>b[0]&&car.x<b[1]&&car.z>b[2]&&car.z<b[3]))){car.x=ox;car.z=oz;car.psi=op;if(Math.abs(car.v)>4&&(G.cool.cr||0)<=0){G.cool.cr=2;say('Krasj!','bad')}car.v*=-0.2}
+    P.x=car.x;P.z=car.z;P.psi=car.psi}
+  // ubrukte båter flyter og bremser
+  for(const b of Object.values(myBoats))if(b!==P.veh){b.thrIn=0;boatStep(b,0,0,dt)}
+  // NPC
+  for(const b of npcs){const w=b.route[b.wi];if(Math.hypot(w[0]-b.x,w[1]-b.z)<20)b.wi=(b.wi+1)%b.route.length;const near=Math.hypot(P.x-b.x,P.z-b.z)<18;const [t,r]=aiSteer(b,w[0],w[1],near?0.2:0.85,dt);b.thrIn=t;boatStep(b,t,r,dt)}
+  updPeople(dt);updBoss(dt);updGang(dt);pheliStep(dt);updDrops(dt);updPick(dt);updProj(dt);updGren(dt);
+  if(G.stars>0&&!G.chasing){G.resp-=dt;if(G.resp<=0){G.chasing=true;say('Politiet har ankommet!','bad')}}
+  if(G.stars===0){G.chasing=false;G.resp=0;G.chaseT=0}
+  if(G.chasing){G.chaseT=(G.chaseT||0)+dt;const lim=[0,40,55,70][G.stars];if(G.chaseT>lim){G.stars=0;G.chasing=false;G.chaseT=0;addCool(30,'');big('SLAPP UNNA');say('Politiet ga opp jakten. +kulhet','good')}}
+  const hd=G.stars>0?hideHere():null;const nearPol=Math.hypot(police.x-P.x,police.z-P.z)<45||(pcar.d||999)<25;G.hidden=!!hd&&!nearPol;
+  if(G.hidden){G.chasing=false;G.resp=Math.max(G.resp,6)}P.hurtT+=dt;if(P.hurtT>5)P.hp=Math.min(maxHp(),P.hp+dt*4);
+  // politi
+  const pd=Math.hypot(police.x-P.x,police.z-P.z);
+  if(police.dis>0){police.dis-=dt;boatStep(police,0,0,dt)}
+  else if(G.stars>0&&G.chasing){police.t.max=[14,14,19,25][G.stars];police.t.thr=police.t.max*police.t.max*0.017+0.8;const lead=P.mode==='boat'?0.8:0;const tx=P.x+(P.veh&&P.veh.u?Math.cos(P.psi)*P.veh.u*lead*Math.min(3,pd/20):0),tz=P.z+(P.veh&&P.veh.u?Math.sin(P.psi)*P.veh.u*lead*Math.min(3,pd/20):0);
+    const [t,r]=aiSteer(police,tx,tz,pd<14?0.25:1,dt);police.thrIn=t;boatStep(police,t,r,dt);
+    G.starT+=dt*(G.hidden?3:1);if(!G.hidden&&(pd<250||(pcar.d||999)<80||(pheli.on&&Math.hypot(pheli.x-P.x,pheli.z-P.z)<150)))G.starT=Math.min(G.starT,0);if(G.starT>12){G.stars--;G.starT=0;addCool(15,'');say(G.stars?'Politiet mister sporet … én stjerne mindre.':'Du slapp unna politiet! +kulhet','good')}
+    const pSpd=P.mode==='boat'?Math.hypot(P.veh.u,P.veh.v):P.mode==='car'||P.mode==='tank'||P.mode==='heli'?99:0;
+    if(pd<10&&pSpd<1.6){G.arrestT+=dt;if(G.arrestT>1.5)arrest()}else if((pcar.d||999)>6)G.arrestT=0}
+  if(G.stars>0&&!G.chasing){G.starT+=dt*(G.hidden?3:0.5);if(G.starT>12){G.stars--;G.starT=0;addCool(15,'');say(G.stars?'Én stjerne mindre.':'Du slapp unna politiet! +kulhet','good')}}
+  if(!(G.stars>0&&G.chasing)){const pr=[[Q.politi.dock.x,Q.politi.dock.z-30],[160,-120],[60,-260],[-160,-200],[-120,-40]];police.wi=police.wi||0;const w=pr[police.wi];if(Math.hypot(w[0]-police.x,w[1]-police.z)<25)police.wi=(police.wi+1)%pr.length;
+    police.t.max=10;police.t.thr=2.2;const [t,r]=aiSteer(police,w[0],w[1],0.6,dt);boatStep(police,t,r,dt)}
+  // oppdrag
+  const m=G.mis;if(m){m.t+=dt;if(m.t>m.lim&&m.type!=='race'){endMis(false,'Tiden er ute – oppdraget feilet.');}
+    else{const inB=P.mode==='boat',slow=inB&&Math.hypot(P.veh.u,P.veh.v)*KN<2.5,dg=dist(P,m.goal);
+      if(m.type==='frakt'&&inB&&dg<14&&slow){if(!crate.parent){say('Lasten ble igjen – hent båten med lasten.','bad')}else endMis(true,'Lasten er levert!')}
+      if(m.type==='taxi'){if(m.stage===0&&inB&&dg<14&&slow){m.stage=1;waitP.visible=false;P.veh.mesh.add(pax);m.goal=m.b.dock;m.text='Kjør passasjeren til '+m.b.name+'. Kjør pent!';say('Passasjeren er om bord.','good')}
+        else if(m.stage===1&&inB&&dg<14&&slow)endMis(true,'Passasjeren er fornøyd!')}
+      if(m.type==='redning'&&m.stage===1&&inB&&dg<14&&slow)endMis(true,'Personen er reddet og levert i Byen. Godt sjømannskap!');
+      if(m.type==='race'&&inB){if(dg<14){m.gi++;beep(1200,0.08);gates[m.gi-1].visible=false;if(m.gi>=8){m.pay=Math.round(clamp(2500*170/Math.max(m.t,60),300,2500));endMis(true,'Mål! Tid: '+Math.round(m.t)+' s.')}else{m.goal={x:m.pts[m.gi][0],z:m.pts[m.gi][1]};m.text='Port '+(m.gi+1)+' av 8.'}}}
+      if(m.type==='fiske'){if(m.fishing>0){if(!inB||Math.hypot(P.veh.u,P.veh.v)*KN>2.5){m.fishing=0;say('Du kjørte – fisken stakk.','bad')}else{m.fishing-=dt;if(m.fishing<=0){m.fishing=0;m.fi++;const kg=4+Math.round(Math.random()*9);m.pay+=kg*30;beep(990,0.1);say('Du fikk '+kg+' kg fisk!','good');
+          if(m.fi<3){m.goal=m.spots[m.fi];m.text='Kjør til fiskeplass '+(m.fi+1)+' og trykk Fisk.'}else{m.goal=Q.fisk.dock;m.text='Selg fangsten på Fiskebruket.'}}}}
+        if(m.fi>=3&&inB&&dist(P,m.goal)<14&&slow){m.pay+=300;endMis(true,'Fangsten er solgt på Fiskebruket!')}}
+      if(m.type==='pizza'){const near=Math.hypot(P.x-m.goal.x,P.z-m.goal.z)<(P.mode==='car'?6:3.5)&&P.mode!=='boat';
+        if(m.stage===0&&near){m.stage=1;m.goal=m.houses[0];m.text='Lever pizza 1 av 3.';say('Pizzaene er klare – kjør!','good')}
+        else if(m.stage===1&&near){m.hi++;beep(880,0.1);if(m.hi>=3){m.pay+=Math.max(0,Math.round(300-m.t));endMis(true,'Alle pizzaene er levert! Tips inkludert.')}else{m.goal=m.houses[m.hi];m.text='Lever pizza '+(m.hi+1)+' av 3.';say('Levert! Neste adresse.','good')}}
+        if(m&&G.mis&&m.stage===1&&P.mode==='foot'){PIZZA.visible=true;PIZZA.position.set(P.x+Math.cos(P.psi)*0.35,P.y+1.15,P.z+Math.sin(P.psi)*0.35)}else PIZZA.visible=false}
+      if(m.type==='rydd'){m.bags.forEach((b,i)=>{if(!b.got&&P.mode==='foot'&&Math.hypot(P.x-b.x,P.z-b.z)<1.8){b.got=true;BAGS[i].visible=false;beep(700,0.08);const n=m.bags.filter(x=>x.got).length;m.text='Samle søppelsekkene ('+n+' av 6). Gå i land på øyene.';say('Søppelsekk '+n+' av 6!','good')}});
+        const left=m.bags.filter(b=>!b.got);if(!left.length){addCool(80,'');endMis(true,'Strendene er ryddet! Skjærgården takker deg.')}else{left.sort((a,b)=>Math.hypot(a.x-P.x,a.z-P.z)-Math.hypot(b.x-P.x,b.z-P.z));m.goal=left[0]}}
+      if(m.type==='heist'){if(m.stage===0){if(P.mode==='foot'&&dist(P,m.goal)<4.5){m.drill+=dt;m.text='Borer i hvelvet … '+Math.ceil(25-m.drill)+' s igjen. Hold stand!';if(m.drill>=25){m.stage=1;G.heistCD=600;big('HVELVET ER ÅPENT');say('Du har '+kr(m.loot)+' i sekken! Kom deg til et gjemmested eller rist av politiet.','good');m.text='Bær byttet ('+kr(m.loot)+') til et gjemmested, eller rist av deg politiet!'}}else if(m.drill>0)m.text='Gå tilbake til døra – boringen står stille ('+Math.ceil(25-m.drill)+' s igjen).'}
+        else{const hs=HIDES.filter(h=>!h.villa||save.villa);hs.sort((a,b)=>dist(P,a)-dist(P,b));m.goal={x:hs[0].x,z:hs[0].z};if(G.hidden||G.stars===0){m.pay=m.loot;addCool(500,'');endMis(true,'Byttet er sikret! Det største ranet i skjærgårdens historie.')}}}
+      if(m.type==='gjengT'&&save.turfT)endMis(true,'Bryggegjengen er knust! Byen er tryggere.');
+      if(m.type==='kjøp'&&((m.need==='heli'&&save.heli)||(m.need==='båt'&&(save.own.includes('arbeid')||save.own.includes('rib')||save.own.includes('sport')))))endMis(true,m.need==='heli'?'Du har luftstøtte! Nå kan du se hele skjærgården.':'Ny båt! Nå er du klar for større oppdrag.');
+      if(m.type==='flykt'){m.t0+=dt;if(m.t0>3&&G.stars===0)endMis(true,'Du slapp unna! Kari skal rense navnet ditt.');const hs=HIDES.filter(h=>!h.villa||save.villa);hs.sort((a,b)=>dist(P,a)-dist(P,b));m.goal={x:hs[0].x,z:hs[0].z}}
+      if(m.type==='gjeng'&&save.turfB)endMis(true,'Smuglerbukta er din! Fiskerne kan puste ut.');
+      if(m.type==='dokument'){if(m.stage===0&&P.mode==='foot'&&Math.hypot(P.x-m.goal.x,P.z-m.goal.z)<2.2){m.stage=1;DOCS.visible=false;addStars(1,'alarmen gikk ved Fyret!');const r=SHOPS.find(h=>h.type==='rest');m.goal={x:r.door.x,z:r.door.z};m.text='Lever mappa til Kari på Restaurant Måken.';say('Du har mappa! Kom deg til Restaurant Måken.','good')}
+        else if(m.stage===1&&P.mode!=='boat'&&Math.hypot(P.x-m.goal.x,P.z-m.goal.z)<(P.mode==='foot'?3:6))endMis(true,'Kari har bevisene. Nå kan Haien ta seg i akt!')}
+      if(m.type==='smugling'){if(m.stage===1&&pd<170&&G.stars<2)addStars(2,'politiet så smuglerpakka!');if(m.stage===1&&inB&&dg<14&&slow)endMis(true,'Pakka er levert. Lettjente penger … men det er ulovlig.')}}}
+  sndUpd(G.t)}
+function solidBoatAt(x,z){return false}
+function arrest(){const fine=500*G.stars;money(-fine);G.stars=0;G.arrestT=0;if(G.mis)endMis(false,'Du ble arrestert. Oppdraget er tapt.');big('ARRESTERT');say('Bot: '+kr(fine)+'. Du blir satt av i Byen.','bad');
+  if(P.mode==='boat'){const b=P.veh;b.x=Q.byen.dock.x;b.z=Q.byen.dock.z;b.psi=-Math.PI/2;b.u=b.v=b.r=0}else{P.mode='foot';P.veh=null;me.visible=true;P.x=Q.byen.land.x;P.z=Q.byen.land.z+4}
+  police.x=Q.politi.dock.x;police.z=Q.politi.dock.z;police.u=police.v=0;pcar.x=pcar.home.x;pcar.z=pcar.home.z;pcar.v=0;pcar.stolen=false;cop.st='in';car=myCar;BIKES.forEach(k=>k.mesh.userData.rider.visible=false)}
+// ---------- tegning ----------
+function camHead(){return P.mode==='foot'?camBase:P.psi}
+let camBase=-Math.PI/2;
+function size(){const r=$('stage').getBoundingClientRect();R.setSize(r.width,r.height,false);cam.aspect=r.width/Math.max(1,r.height);cam.updateProjectionMatrix()}
+const ro=new ResizeObserver(size);ro.observe($('stage'));
+const cP=new V3(),cL=new V3(),cT=new V3();let camInit=false,tt=0;
+function render(dt){tt+=dt;envStep(dt);
+  WU.t.value=tt;oMat.uniforms.t.value=tt;foamStep(dt);
+  for(const b of boats){const h=waveH(b.x,b.z,tt),sp=b.u;const pitch=clamp(sp,0,15)/15*0.08+0.025*Math.sin(tt*1.7+b.x);b.mesh.position.set(b.x,h+0.15+pitch*2,b.z);b.mesh.rotation.order='YZX';b.mesh.rotation.set(clamp(-b.r*b.u*0.04,-0.15,0.15)+0.025*AMP*AMP*Math.sin(tt*1.3+b.z),-b.psi,pitch+0.02*(AMP-1)*Math.sin(tt*1.9+b.x))}
+  police.light.material.color.setHex(G.stars>0&&(tt%0.5)<0.25?0xff2222:0x2266ff);
+  car.mesh.position.set(car.x,landH(car.x,car.z),car.z);car.mesh.rotation.y=-car.psi;
+  for(const k of BIKES){const ride=P.veh===k;k.mesh.position.set(k.x,ride?P.y:landH(k.x,k.z),k.z);k.mesh.rotation.set(ride?0:0.25,-k.psi,ride?clamp(-k.v*0.02,-0.1,0.1):0);if(ride){const r=k.mesh.userData.rider,a=Math.sin(k.walk||0)*0.7;r.userData.legs[0].rotation.z=0.9+a;r.userData.legs[1].rotation.z=0.9-a;r.userData.arms[0].rotation.z=1.1;r.userData.arms[1].rotation.z=1.1}}
+  if(P.mode==='foot'){const swimming=landH(P.x,P.z)<0.1&&!onQuay(P.x,P.z)&&P.y<-0.5;me.position.set(P.x,P.y+(swimming?0.55:0),P.z);P.face+=ang(P.psi-P.face)*Math.min(1,dt*12);me.rotation.set(0,-P.face,swimming?-1.25:0);
+    if(swimming){const st=G.t*4*(Math.hypot(J.x,J.y)+(keys.w?1:0)>0.05?1:0.3);me.userData.arms[0].rotation.z=Math.sin(st)*2.2;me.userData.arms[1].rotation.z=Math.sin(st+Math.PI)*2.2;me.userData.legs[0].rotation.z=Math.sin(st*2)*0.3;me.userData.legs[1].rotation.z=-Math.sin(st*2)*0.3;
+      if((G.t*10|0)%4===0)emit(P.x+(Math.random()-.5)*0.6,0.1,P.z+(Math.random()-.5)*0.6,0,0,0,0.5,0.8,0)}
+    else{me.userData.arms[0].rotation.z=0;}
+    const sw=Math.sin(P.walk)*0.6*(Math.hypot(J.x,J.y)+(keys.w||keys.a||keys.s||keys.d?1:0)>0.05?1:0);me.userData.legs[0].rotation.z=sw;me.userData.legs[1].rotation.z=-sw;
+    const fwd=(J.y+(keys.w?1:0)-(keys.s?1:0)),mov=Math.hypot(J.x,J.y)+(keys.w||keys.a||keys.d||keys.s?1:0);camBase+=ang(P.psi-camBase)*Math.min(1,dt*(mov>0.1&&fwd>-0.5?2.6:0))}
+  for(const p of peds){p.g.position.set(p.x,landH(p.x,p.z)+(p.st==='down'?0.18:0),p.z);p.g.rotation.set(0,-p.psi,p.st==='down'?Math.PI/2:0);const sw=p.st==='down'?0:Math.sin(p.walk)*0.6;p.g.userData.legs[0].rotation.z=sw;p.g.userData.legs[1].rotation.z=-sw;p.g.userData.arms[0].rotation.z=-sw*0.7;p.g.userData.arms[1].rotation.z=sw*0.7}
+  if(boss.g.visible){boss.g.position.set(boss.x,landH(boss.x,boss.z)+(boss.st==='down'?0.18:0),boss.z);boss.g.rotation.set(0,-boss.psi,boss.st==='down'?Math.PI/2:0);boss.g.userData.arms[1].rotation.z=(boss.st==='shoot'||boss.st==='alert'&&boss.t<1.5)?1.5:0}
+  renderGang();
+  for(const c of traffic){if(c.stolen){c.mesh.position.set(c.x,landH(c.x,c.z),c.z);c.mesh.rotation.set(0,-c.psi,0);continue}c.mesh.position.set(c.x,6+(c.flip>0?1.6:0),c.z);c.mesh.rotation.set(c.flip>0?Math.PI:0,-(c.a+Math.PI/2),0)}
+  tank.mesh.position.set(tank.x,landH(tank.x,tank.z),tank.z);tank.mesh.rotation.y=-tank.psi;
+  heli.mesh.position.set(heli.x,heli.y,heli.z);heli.mesh.rotation.set(P.veh===heli?(heli.jx||0)*0.15:0,-heli.psi,P.veh===heli?-(heli.jy||0)*0.12:0);heli.mesh.userData.rot.rotation.y+=dt*(P.veh===heli?30:0);heli.mesh.userData.tr.rotation.z+=dt*(P.veh===heli?40:0);
+  cop.g.visible=cop.st!=='in';if(cop.g.visible){cop.g.position.set(cop.x,landH(cop.x,cop.z)+(cop.st==='down'?0.18:0),cop.z);cop.g.rotation.set(0,-cop.psi,cop.st==='down'?Math.PI/2:0);const sw=cop.st==='down'?0:Math.sin(cop.walk)*0.6;cop.g.userData.legs[0].rotation.z=sw;cop.g.userData.legs[1].rotation.z=-sw}
+  pcar.mesh.position.set(pcar.x,landH(pcar.x,pcar.z)+(pcar.flip>0?1.6:0),pcar.z);pcar.mesh.rotation.set(pcar.flip>0?Math.PI:0,-pcar.psi,0);pcar.mesh.userData.light.material.color.setHex(G.stars>0&&(tt%0.5)<0.25?0xff2222:0x2266ff);
+  if(P.mode==='foot'){const a=me.userData.arms,l=me.userData.legs,k=atk>0?Math.sin((0.35-atk)/0.35*Math.PI):0;if(atkKind==='slag')a[1].rotation.z=k*1.6;else if(k)l[1].rotation.z=k*1.3}
+  for(const n of [KARI,OLA]){const dx=P.x-n.position.x,dz=P.z-n.position.z;if(Math.hypot(dx,dz)<15)n.rotation.y=-Math.atan2(dz,dx)}
+  mob.position.y=waveH(mob.position.x,mob.position.z,tt);
+  if(G.mis&&mkGoal.visible){mkGoal.position.set(G.mis.goal.x,0,G.mis.goal.z);mkGoal.rotation.y=tt}
+  if(!drag)camYaw*=Math.pow(0.4,dt);
+  const vs=P.mode==='boat'?Math.abs(P.veh.u):P.mode==='car'?Math.abs(car.v):P.mode==='bike'||P.mode==='tank'||P.mode==='heli'?Math.abs(P.veh.v):0;cam.fov+=((60+Math.min(vs,30)*0.6)-cam.fov)*Math.min(1,dt*2);cam.updateProjectionMatrix();
+  const far=(P.mode==='heli'?20:P.mode==='foot'?7:P.mode==='bike'?6.5:P.mode==='tank'?13:P.mode==='car'?8.5:16+vs*0.35)*camFar,yaw=camHead()+camYaw,py=P.mode==='foot'||P.mode==='bike'||P.mode==='heli'?P.y:P.mode==='car'?landH(car.x,car.z):P.mode==='tank'?landH(tank.x,tank.z):0.5;
+  cL.set(P.x,py+(P.mode==='foot'?1.6:1.5),P.z);cP.set(P.x-Math.cos(yaw)*far*Math.cos(camPitch),py+1.5+Math.sin(camPitch)*far,P.z-Math.sin(yaw)*far*Math.cos(camPitch));
+  if(cP.y<Math.max(landH(cP.x,cP.z),0)+1)cP.y=Math.max(landH(cP.x,cP.z),0)+1;
+  if(!camInit){cam.position.copy(cP);cT.copy(cL);camInit=true}else{const a=1-Math.exp(-dt*6);cam.position.lerp(cP,a);cT.lerp(cL,1-Math.exp(-dt*12))}
+  if(camFP){let ex=P.x,ez=P.z,ey;const hc=Math.cos(P.psi),hs=Math.sin(P.psi);
+    if(P.mode==='foot'){const sw=landH(P.x,P.z)<0.1&&!onQuay(P.x,P.z)&&P.y<-0.5;ey=P.y+(sw?0.75:1.65);ex+=hc*0.15;ez+=hs*0.15}
+    else if(P.mode==='bike')ey=P.y+1.75;else if(P.mode==='car'){ey=landH(car.x,car.z)+1.3;ex-=hc*0.3;ez-=hs*0.3}else if(P.mode==='heli'){ey=heli.y+2.2;ex+=hc*0.8;ez+=hs*0.8}else if(P.mode==='tank'){ey=landH(tank.x,tank.z)+3.1;ex-=hc*0.3;ez-=hs*0.3}
+    else{const b=P.veh;ey=waveH(b.x,b.z,tt)+2.0;ex-=hc*0.8;ez-=hs*0.8}
+    const yw=(P.mode==='foot'?camBase:P.psi)+camYaw,pt=-(camPitch-0.32)*1.3;cam.position.set(ex,ey,ez);cT.set(ex+Math.cos(yw)*Math.cos(pt)*10,ey+Math.sin(pt)*10,ez+Math.sin(yw)*Math.cos(pt)*10)}
+  me.visible=P.mode==='foot'&&!camFP;for(const k of BIKES)if(P.veh===k)k.mesh.userData.rider.visible=!camFP;
+  if(G.shake>0){cam.position.x+=(Math.random()-.5)*G.shake;cam.position.y+=(Math.random()-.5)*G.shake}
+  cam.lookAt(cT);sun.position.set(P.x+SUN.x*120,SUN.y*120,P.z+SUN.z*120);sun.target.position.set(P.x,0,P.z);sky.position.copy(cam.position);FM.uniforms.sc.value=R.domElement.height/(2*Math.tan(cam.fov*D/2));
+  R.render(scene,cam)}
+// skum og sprut
+const MAXF=2200,fgeo=new THREE.BufferGeometry(),fpos=new Float32Array(MAXF*3),fal=new Float32Array(MAXF),fsz=new Float32Array(MAXF);
+fgeo.setAttribute('position',new THREE.BufferAttribute(fpos,3));fgeo.setAttribute('alpha',new THREE.BufferAttribute(fal,1));fgeo.setAttribute('size',new THREE.BufferAttribute(fsz,1));
+const FM=new THREE.ShaderMaterial({transparent:true,depthWrite:false,uniforms:{sc:{value:600}},vertexShader:'uniform float sc;attribute float alpha;attribute float size;varying float vA;void main(){vA=alpha;vec4 mv=modelViewMatrix*vec4(position,1.);gl_PointSize=min(size*sc/-mv.z,160.);gl_Position=projectionMatrix*mv;}',
+ fragmentShader:'varying float vA;void main(){vec2 c=gl_PointCoord-.5;float d=length(c);if(d>.5)discard;gl_FragColor=vec4(1.,1.,1.,vA*smoothstep(.5,.05,d)*.5);}'});
+const foam=new THREE.Points(fgeo,FM);foam.frustumCulled=false;foam.renderOrder=2;scene.add(foam);
+const FP=[];for(let i=0;i<MAXF;i++)FP.push({x:0,y:-99,z:0,vx:0,vy:0,vz:0,a:0,s:1,g:0,l:1});let fi=0;
+function emit(x,y,z,vx,vy,vz,s,l,g){const p=FP[fi];fi=(fi+1)%MAXF;Object.assign(p,{x,y,z,vx,vy,vz,s,l,a:l,g})}
+function foamStep(dt){for(const b of boats){const sp=Math.hypot(b.u,b.v);if(sp<0.8||(save.lowgfx&&Math.random()<0.5))continue;const sc=b.t.sc||1,c=Math.cos(b.psi),s=Math.sin(b.psi),n=Math.min(6,Math.ceil(sp*dt*5));
+    for(let k=0;k<n;k++){for(const sd of [-1,1]){const x=b.x+(-3.9*c-sd*1.2*s)*sc,z=b.z+(-3.9*s+sd*1.2*c)*sc;emit(x+(Math.random()-.5)*0.6,0.15,z+(Math.random()-.5)*0.6,-s*sd*sp*0.12,0,c*sd*sp*0.12,0.9+sp*0.05,2.2+sp*0.08,0)}
+      if(k===0)emit(b.x-4.2*c*sc,0.2,b.z-4.2*s*sc,-c*sp*0.2,0,-s*sp*0.2,1.2+sp*0.04,1.3,0);
+      if(sp>7){for(const sd of [-1,1]){const x=b.x+(2.4*c-sd*1.3*s)*sc,z=b.z+(2.4*s+sd*1.3*c)*sc;emit(x,0.4,z,(-s*sd*2.5+c*0.3*sp)*0.5,1.5+Math.random()*sp*0.12,(c*sd*2.5+s*0.3*sp)*0.5,0.35+Math.random()*0.3,0.7,1)}}}}
+  for(let i=0;i<MAXF;i++){const p=FP[i];if(p.a>0){p.a-=dt;if(p.g===2){p.y+=p.vy*dt}else if(p.g){p.vy-=9.8*dt;p.y+=p.vy*dt;if(p.y<0)p.a=0}p.x+=p.vx*dt;p.z+=p.vz*dt;p.vx*=1-dt*0.8;p.vz*=1-dt*0.8;if(!p.g)p.s+=dt*0.9}
+    fpos[i*3]=p.x;fpos[i*3+1]=p.a>0?(p.g?p.y:p.y+waveH(p.x,p.z,tt)):-99;fpos[i*3+2]=p.z;fal[i]=Math.max(0,p.a/p.l)*(p.g?1:0.75);fsz[i]=p.s}
+  fgeo.attributes.position.needsUpdate=true;fgeo.attributes.alpha.needsUpdate=true;fgeo.attributes.size.needsUpdate=true}
+// ---------- helikopter ----------
+{const c=document.createElement('canvas');c.width=c.height=128;const x=c.getContext('2d');x.fillStyle='#555';x.beginPath();x.arc(64,64,62,0,7);x.fill();x.strokeStyle='#ffd23f';x.lineWidth=6;x.beginPath();x.arc(64,64,52,0,7);x.stroke();x.fillStyle='#fff';x.font='bold 70px sans-serif';x.textAlign='center';x.fillText('H',64,88);
+ const t=new THREE.CanvasTexture(c);t.encoding=THREE.sRGBEncoding;const pad=new THREE.Mesh(new THREE.CircleGeometry(9,32),new THREE.MeshBasicMaterial({map:t}));pad.rotation.x=-Math.PI/2;pad.position.set(HPAD.x,6.05,HPAD.z);world.add(pad);const sp=sprite('HELIKOPTERPLASS','#fff',10);sp.position.set(HPAD.x,10,HPAD.z);world.add(sp)}
+function mkHeli(col,pol){const g=new THREE.Group(),mc=M(col,{metalness:.4,roughness:.35});const body=new THREE.Mesh(new THREE.SphereGeometry(1,18,12),mc);body.scale.set(2.3,1.25,1.25);body.position.y=1.7;g.add(body);
+  const gl=new THREE.Mesh(new THREE.SphereGeometry(1,14,10,0,Math.PI*2,0,Math.PI/2),M(0x9cc5da,{transparent:true,opacity:.6}));gl.scale.set(1.2,1,1.05);gl.rotation.z=-Math.PI/2;gl.position.set(1.3,1.8,0);g.add(gl);
+  const tail=new THREE.Mesh(new THREE.CylinderGeometry(0.22,0.35,5,8),mc);tail.rotation.z=Math.PI/2;tail.position.set(-3.8,2.1,0);g.add(tail);bx(-6.4,-5.8,2.0,3.3,-0.06,0.06,mc,g);
+  for(const z of [-0.85,0.85]){bx(-1.6,1.8,0.1,0.22,z-0.06,z+0.06,M(0x222222),g);bx(-0.9,-0.8,0.2,0.9,z-0.05,z+0.05,M(0x222222),g);bx(0.9,1.0,0.2,0.9,z-0.05,z+0.05,M(0x222222),g)}
+  const rot=new THREE.Group();rot.position.y=3.05;g.add(rot);bx(-5,5,0,0.06,-0.18,0.18,M(0x1a1a1a),rot,true);bx(-0.18,0.18,0,0.06,-5,5,M(0x1a1a1a),rot,true);bx(-0.2,0.2,-0.3,0,-0.2,0.2,M(0x333333),rot,true);
+  const tr=new THREE.Group();tr.position.set(-6.2,2.7,0.15);g.add(tr);bx(-0.06,0.06,-0.8,0.8,-0.03,0.03,M(0x1a1a1a),tr,true);
+  if(pol){bx(-1.5,1.5,1.4,1.6,-1.27,1.27,M(0xf2d21f),g,true);const L=new THREE.Mesh(new THREE.ConeGeometry(10,40,20,1,true),new THREE.MeshBasicMaterial({color:0xfff6c0,transparent:true,opacity:0,side:THREE.DoubleSide,depthWrite:false,blending:THREE.AdditiveBlending,fog:false}));L.position.y=-19;g.add(L);g.userData.spot=L}
+  g.userData.rot=rot;g.userData.tr=tr;g.traverse(o=>{if(o.isMesh&&o!==g.userData.spot)o.castShadow=true});scene.add(g);return g}
+const heli={x:HPAD.x,z:HPAD.z,y:6,psi:0,v:0,vy:0,heli:true,mesh:mkHeli(0x1d1d1d)};heli.mesh.visible=!!save.heli;
+const pheli={x:60,z:104,y:60,on:false,down:0,mesh:mkHeli(0xf4f4f4,true)};pheli.mesh.visible=false;
+const HB={up:false,dn:false};
+function heliStep(dt){const h=heli;const up=HB.up||keys[' '],dn=HB.dn||keys['c'];const tv=(up?7:0)-(dn?6:0);h.vy+=(tv-h.vy)*Math.min(1,dt*2);
+  let jx=clamp(J.x+(keys.d?1:0)-(keys.a?1:0),-1,1),jy=clamp(J.y+(keys.w?1:0)-(keys.s?1:0),-1,1);const gnd=Math.max(landH(h.x,h.z),0.4)+0.05,onG=h.y<=gnd+0.05;
+  if(!onG){h.v+=(jy*10-h.v*0.35)*dt;h.v=clamp(h.v,-12,44);h.psi+=jx*1.3*dt}else{h.v*=1-Math.min(1,dt*4)}
+  const ox=h.x,oz=h.z;h.x+=Math.cos(h.psi)*h.v*dt;h.z+=Math.sin(h.psi)*h.v*dt;h.y+=h.vy*dt;if(BLD.some(b=>h.x>b[0]&&h.x<b[1]&&h.z>b[2]&&h.z<b[3]&&h.y<22)){h.x=ox;h.z=oz;h.v=0}
+  if(h.y<gnd){h.y=gnd;h.vy=Math.max(0,h.vy)}if(h.y>220){h.y=220;h.vy=0}h.jx=jx;h.jy=jy;P.x=h.x;P.z=h.z;P.psi=h.psi;P.y=h.y}
+function pheliStep(dt){if(pheli.down>0){pheli.down-=dt;pheli.on=false;pheli.mesh.visible=false;return}
+  if(G.stars>=3&&G.chasing&&!pheli.on){pheli.on=true;pheli.x=60;pheli.z=104;pheli.y=40;say('Politihelikopteret er på vei!','bad')}
+  if(G.stars===0&&pheli.on){pheli.on=false}pheli.mesh.visible=pheli.on;if(!pheli.on)return;
+  const ty=Math.max((P.mode==='heli'?P.y:Math.max(landH(P.x,P.z),0))+28,35),dx=P.x-pheli.x,dz=P.z-pheli.z,d=Math.hypot(dx,dz);const sp=Math.min(38,d*0.8);if(d>1){pheli.x+=dx/d*sp*dt;pheli.z+=dz/d*sp*dt;pheli.psi=Math.atan2(dz,dx)}pheli.y+=(ty-pheli.y)*Math.min(1,dt);
+  pheli.mesh.position.set(pheli.x,pheli.y,pheli.z);pheli.mesh.rotation.set(0,-pheli.psi,-clamp(sp/38,0,1)*0.15);pheli.mesh.userData.rot.rotation.y+=dt*30;pheli.mesh.userData.tr.rotation.z+=dt*40;
+  const sl=pheli.mesh.userData.spot;sl.material.opacity=(G.night||0)*0.25;sl.scale.y=Math.max(0.5,(pheli.y-Math.max(0,landH(P.x,P.z)))/40);sl.position.y=-19*sl.scale.y}
+// ---------- radio ----------
+let radio=0,rNext=0,rStep=0,newsT=0;const RCH=['av','Skjærgård FM','Kystrock','Nyheter'];
+$('bGfx').onclick=()=>{save.lowgfx=!save.lowgfx;store();applyGfx()};
+$('bRadio').onclick=()=>{audio();radio=(radio+1)%4;if(AC)rNext=AC.currentTime+0.05;$('bRadio').textContent='Radio: '+RCH[radio];newsT=1;if(radio!==3)try{speechSynthesis.cancel()}catch(e){}};
+function rnote(f,t,d,type,v){const o=AC.createOscillator(),g=AC.createGain();o.type=type;o.frequency.value=f;g.gain.setValueAtTime(0.0001,t);g.gain.linearRampToValueAtTime(v,t+0.01);g.gain.exponentialRampToValueAtTime(0.0001,t+d);o.connect(g);g.connect(AC.destination);o.start(t);o.stop(t+d+0.05)}
+const NB={};function rnoise(t,d,v,hp){const key=d+'_'+hp;if(!NB[key]){const b=AC.createBuffer(1,Math.ceil(AC.sampleRate*d),AC.sampleRate),c=b.getChannelData(0);for(let i=0;i<c.length;i++)c[i]=(Math.random()*2-1)*(1-i/c.length);NB[key]=b}
+  const s2=AC.createBufferSource();s2.buffer=NB[key];const f=AC.createBiquadFilter();f.type=hp?'highpass':'lowpass';f.frequency.value=hp?6000:1500;const g=AC.createGain();g.gain.value=v;s2.connect(f);f.connect(g);g.connect(AC.destination);s2.start(t)}
+const FMP=[[0,4,7,11],[9,12,16,19],[5,9,12,16],[7,11,14,17]];
+function radioTick(dt){if(!AC||!radio)return;
+  if(radio===3){newsT-=dt;if(newsT<=0){newsT=32;const L=['Dette er Skjærgårdsnytt. Klokka er '+clockStr()+', og været er '+ENV.w.toLowerCase()+'.',G.stars?'Politiet leter etter en mistenkt i skjærgården. Vitner beskriver en '+title().toLowerCase()+'.':'Det er rolig i skjærgården i dag, melder politiet.',
+      save.turfB?'Haiens gjeng har mistet kontrollen over Smuglerbukta.':'Fiskerne klager over Haiens gjeng på Smuglerbukta.','Husk redningsvest og dødmannsknapp når du er på sjøen.',save.money>20000?'Rykter sier at en ukjent person har over '+Math.round(save.money/1000)+' tusen kroner. Hvem kan det være?':'Ledige jobber finnes på oppdragstavla i Byen.'];
+    try{const u=new SpeechSynthesisUtterance(L[Math.floor(Math.random()*L.length)]);u.lang='nb-NO';u.rate=1.05;speechSynthesis.speak(u)}catch(e){}}return}
+  const st=radio===1?0.22:0.16;if(rNext<AC.currentTime)rNext=AC.currentTime+0.05;
+  while(rNext<AC.currentTime+0.3){const t=rNext,i=rStep;
+    if(radio===1){const ch=FMP[Math.floor(i/16)%4];rnote(261.6*Math.pow(2,ch[i%4]/12)*(i%8<4?1:2),t,0.3,'triangle',0.03);if(i%4===0)rnote(65.4*Math.pow(2,ch[0]/12),t,0.6,'sine',0.07);if(i%8===4)rnoise(t,0.05,0.025,true)}
+    else{const rf=[0,0,3,0,5,0,3,7];rnote(82.4*Math.pow(2,rf[i%8]/12),t,0.14,'sawtooth',0.028);if(i%4===0)rnote(55,t,0.18,'sine',0.14);if(i%8===4)rnoise(t,0.12,0.07,false);rnoise(t,0.03,0.012,true)}
+    rNext+=st;rStep++}}
+// ---------- tid og vær ----------
+const W8={Klart:{f0:260,f1:1350,rain:0,light:1,amp:1,cl:.85},Skyet:{f0:220,f1:1000,rain:0,light:.8,amp:1.2,cl:1},Regn:{f0:120,f1:650,rain:.7,light:.62,amp:1.4,cl:1},'Tåke':{f0:15,f1:170,rain:0,light:.8,amp:.6,cl:.5},Storm:{f0:90,f1:480,rain:1,light:.42,amp:2.6,cl:1}};
+const ENV={tod:(typeof save.tod==='number'?save.tod:10),w:'Klart',wT:3,f0:260,f1:1350,rain:0,light:1,amp:1,cl:.85,flash:0};
+const C_DAYT=lin(0x3a78c4),C_DAYH=lin(0xd4e4ee),C_SETT=lin(0x37508f),C_SETH=lin(0xf0a46a),C_NT=lin(0x040916),C_NH=lin(0x141d33),tcA=new THREE.Color(),tcB=new THREE.Color(),WHITE=new THREE.Color(1,1,1);
+const RN=1400,rg=new THREE.BufferGeometry(),rp=new Float32Array(RN*6);rg.setAttribute('position',new THREE.BufferAttribute(rp,3));const rain=new THREE.LineSegments(rg,new THREE.LineBasicMaterial({color:0xaabbcc,transparent:true,opacity:0}));rain.frustumCulled=false;scene.add(rain);
+const RD=[];for(let i=0;i<RN;i++)RD.push([Math.random()*80-40,Math.random()*40,Math.random()*80-40]);
+function envStep(dt){const prev=ENV.tod;ENV.tod=(ENV.tod+dt*24/840)%24;if(prev<8&&ENV.tod>=8)dailyIncome();
+  ENV.wT-=dt*24/840;if(ENV.wT<=0){const r=Math.random();ENV.w=r<0.4?'Klart':r<0.6?'Skyet':r<0.75?'Regn':r<0.87?'Tåke':'Storm';ENV.wT=2+Math.random()*4;say('Værmelding: '+ENV.w.toLowerCase()+(ENV.w==='Storm'?' – store bølger på sjøen!':'.'))}
+  const tw=W8[ENV.w],k=Math.min(1,dt*0.25);for(const key of ['f0','f1','rain','light','amp','cl'])ENV[key]+=(tw[key]-ENV[key])*k;
+  const a=(ENV.tod-6)/12*Math.PI,el=Math.sin(a),day=clamp(el*3+0.3,0,1),set=clamp(1-Math.abs(el)*4,0,1)*clamp(el*3+1,0,1);
+  if(el>-0.05)SUN.set(Math.cos(a)*0.9,Math.max(0.05,el),0.35).normalize();else SUN.set(-Math.cos(a)*0.9,Math.max(0.15,-el),-0.35).normalize();
+  tcA.copy(C_NT).lerp(C_DAYT,day).lerp(C_SETT,set*0.6);tcB.copy(C_NH).lerp(C_DAYH,day).lerp(C_SETH,set*0.7);const L=ENV.light;tcA.multiplyScalar(0.35+0.65*L);tcB.multiplyScalar(0.45+0.55*L);
+  if(ENV.flash>0){ENV.flash-=dt;tcB.lerp(WHITE,Math.max(0,ENV.flash)*1.6)}
+  skyM.uniforms.top.value.copy(tcA);WU.skyT.value.copy(tcA);FOGC.copy(tcB);scene.fog.color.copy(tcB);scene.fog.near=ENV.f0;scene.fog.far=ENV.f1;skyM.uniforms.sunI.value=day*L;
+  sun.intensity=el<0?0.18:1.35*(0.12+0.88*day)*L;hemi.intensity=0.62*(0.3+0.7*day)*(0.6+0.4*L)+0.05;R.toneMappingExposure=0.95+0.13*day;
+  if(el<0)sun.color.setRGB(0.45,0.55,0.8);else sun.color.setHex(0xfff0d6).convertSRGBToLinear();
+  WU.lightF.value=0.35+0.65*day*L;WU.amp.value=ENV.amp;oMat.uniforms.amp.value=ENV.amp;oMat.uniforms.lightF.value=WU.lightF.value;AMP=ENV.amp;
+  const night=1-day;starM.opacity=night*(ENV.w==='Klart'?1:0.15);moon.material.opacity=night*(ENV.w==='Klart'||ENV.w==='Skyet'?1:0.2);moon.position.copy(cam.position).addScaledVector(SUN,2400);
+  for(const c of CLOUDS){c.material.opacity=ENV.cl*(0.3+0.7*day);c.material.color.setScalar(0.45+0.55*L)}
+  for(const m of WINM)m.emissiveIntensity=night*1.3;beam.material.opacity=night*0.32;beamG.position.set(-300,landH(-300,-300)+13,-300);beamG.rotation.y=G.t*0.8;
+  rain.material.opacity=ENV.rain*0.55;rain.visible=ENV.rain>0.02;if(rain.visible){const cx=cam.position.x,cy=cam.position.y,cz=cam.position.z;for(let i=0;i<RN;i++){const d=RD[i];d[1]-=dt*28;if(d[1]<-5)d[1]+=45;const x=cx+d[0],y=cy+d[1]-10,z=cz+d[2];rp[i*6]=x;rp[i*6+1]=y;rp[i*6+2]=z;rp[i*6+3]=x+0.15;rp[i*6+4]=y-0.9;rp[i*6+5]=z}rg.attributes.position.needsUpdate=true}
+  if(ENV.w==='Storm'&&Math.random()<dt*0.08){ENV.flash=0.5;setTimeout(()=>boomSound(),700)}
+  G.night=night}
+function clockStr(){const h=Math.floor(ENV.tod),m=Math.floor((ENV.tod-h)*60);return String(h).padStart(2,'0')+':'+String(m).padStart(2,'0')}
+function applyGfx(){const low=!!save.lowgfx;R.setPixelRatio(low?0.75:Math.min(1.75,devicePixelRatio||1));sun.castShadow=!low;R.shadowMap.enabled=!low;scene.traverse(o=>{if(o.material)(Array.isArray(o.material)?o.material:[o.material]).forEach(m=>m.needsUpdate=true)});$('bGfx').textContent='Grafikk: '+(low?'lav':'høy');size()}
+// minikart
+const mm=$('mm'),mx=mm.getContext('2d');
+function drawMap(){const S=280,c=S/2,sc=c/300,rot=-P.psi-Math.PI/2;mx.setTransform(1,0,0,1,0,0);mx.clearRect(0,0,S,S);mx.save();mx.beginPath();mx.arc(c,c,c,0,7);mx.clip();
+  mx.fillStyle='#2b6a8c';mx.fillRect(0,0,S,S);mx.translate(c,c);mx.rotate(rot);
+  const tp=(x,z)=>[(x-P.x)*sc,(z-P.z)*sc];
+  for(const i of ISL){const [x,y]=tp(i.x,i.z);mx.fillStyle=i.pl?'#7a9a55':'#8b8a6a';mx.beginPath();mx.arc(x,y,i.r*sc,0,7);mx.fill()}
+  mx.fillStyle='#c9a46a';for(const q of QUAYS){const [x,y]=tp((q.r[0]+q.r[1])/2,(q.r[2]+q.r[3])/2);mx.fillRect(x-3,y-3,6,6)}
+  for(const p of [...SHOPS,...STALLS,PARK]){const q=p.door||p;const [x,y]=tp(q.x,q.z);mx.fillStyle=p.type==='central'?'#ffd23f':p.type==='bank'?'#9fd8ff':p.type==='gym'?'#ff6a5a':p.type==='police'?'#3366ff':p.type==='park'?'#1f4fbf':'#ffffff';mx.fillRect(x-2.5,y-2.5,5,5)}
+  mx.fillStyle='#4fe3ff';for(const k of BIKES){if(P.veh===k)continue;const [x,y]=tp(k.x,k.z);mx.beginPath();mx.arc(x,y,3,0,7);mx.fill()}
+  mx.fillStyle='#fff';for(const b of npcs){const [x,y]=tp(b.x,b.z);mx.fillRect(x-3,y-3,6,6)}
+  for(const b of Object.values(myBoats)){if(b===P.veh)continue;const [x,y]=tp(b.x,b.z);mx.fillStyle='#7dff9a';mx.beginPath();mx.arc(x,y,4,0,7);mx.fill()}
+  {const [x,y]=tp(police.x,police.z);mx.fillStyle=G.stars>0?((tt%0.5)<0.25?'#ff3333':'#3366ff'):'#3366ff';mx.beginPath();mx.arc(x,y,6,0,7);mx.fill()}
+  if(G.stars>0)for(const h of HIDES){if(h.villa&&!save.villa)continue;const [x,y]=tp(h.x,h.z);mx.fillStyle='#7dff9a';mx.beginPath();mx.arc(x,y,6,0,7);mx.fill();mx.fillStyle='#000';mx.font='bold 10px sans-serif';mx.fillText('G',x-3,y+4)}
+  for(const g of GANGS){const [x,y]=tp(g.c.x,g.c.z);mx.strokeStyle=save[g.key]?'#7dff9a':'#ff4a4a';mx.lineWidth=3;mx.beginPath();mx.arc(x,y,28*sc,0,7);mx.stroke()}
+  if(pheli.on){const [x,y]=tp(pheli.x,pheli.z);mx.fillStyle=(tt%0.5)<0.25?'#ff3333':'#3366ff';mx.fillRect(x-6,y-2,12,4);mx.fillRect(x-2,y-6,4,12)}
+  if(save.heli&&P.veh!==heli){const [x,y]=tp(heli.x,heli.z);mx.fillStyle='#7dff9a';mx.font='bold 12px sans-serif';mx.fillText('H',x-4,y+4)}
+  {const [x,y]=tp(pcar.x,pcar.z);mx.fillStyle=G.stars>0?((tt%0.5)<0.25?'#ff3333':'#3366ff'):'#3366ff';mx.fillRect(x-4,y-4,8,8)}
+  for(const n of [KARI,OLA]){const [x,y]=tp(n.position.x,n.position.z);mx.fillStyle='#ff9ad5';mx.beginPath();mx.arc(x,y,5,0,7);mx.fill()}
+  {const [x,y]=tp(Q.byen.end.x,Q.byen.end.z);mx.fillStyle='#3fbf6a';mx.beginPath();mx.arc(x,y,6,0,7);mx.fill()}
+  if(G.mis&&G.mis.type==='haien'&&boss.st==='hide'){const [x,y]=tp(G.mis.goal.x,G.mis.goal.z);mx.fillStyle='rgba(255,210,63,.3)';mx.beginPath();mx.arc(x,y,45*sc,0,7);mx.fill()}
+  if(G.mis){let [x,y]=tp(G.mis.goal.x,G.mis.goal.z);const d=Math.hypot(x,y);if(d>c-10){x*=(c-10)/d;y*=(c-10)/d}mx.fillStyle='#ffd23f';mx.strokeStyle='#000';mx.lineWidth=2;mx.beginPath();mx.arc(x,y,8,0,7);mx.fill();mx.stroke()}
+  mx.restore();mx.fillStyle='#fff';mx.strokeStyle='#000';mx.lineWidth=2;mx.beginPath();mx.moveTo(c,c-12);mx.lineTo(c+8,c+9);mx.lineTo(c,c+4);mx.lineTo(c-8,c+9);mx.closePath();mx.fill();mx.stroke();
+  mx.fillStyle='#fff';mx.font='bold 22px sans-serif';mx.textAlign='center';const nx=c+Math.sin(-rot)*(c-16),ny=c-Math.cos(-rot)*(c-16);mx.fillText('N',nx,ny+8)}
+function placeName(){let best='Åpent hav',bd=1e9;for(const i of ISL){if(!i.n)continue;const d=Math.hypot(P.x-i.x,P.z-i.z)-i.r;if(d<bd){bd=d;best=i.n}}if(P.z<60&&P.z>-70&&Math.abs(P.x)<170)return'Havna i Byen';return bd<60?best:'Åpent hav'}
+function hud(){$('mMoney').textContent=kr(save.money);$('mBank').textContent=save.bank?'Bank: '+kr(save.bank):'';$('mCool').textContent=title()+' · '+save.cool+' kulhet';$('mPol').textContent=G.stars>0?(G.hidden?'Gjemt – politiet leter …':G.chasing?'Politiet jager deg! Gir opp om '+Math.max(0,Math.ceil([0,40,55,70][G.stars]-(G.chaseT||0)))+' s':'Politiet kommer om '+Math.ceil(G.resp)+' s'):'';const hf=Math.max(0,P.hp)/maxHp();$('hpB').style.width=hf*100+'%';$('hpB').style.background=hf<0.35?'linear-gradient(#ff7a6a,#c0392b)':hf<0.65?'linear-gradient(#ffe07a,#d4a017)':'linear-gradient(#5ee07f,#2e9e4f)';$('hpT').textContent=Math.round(Math.max(0,P.hp))+' / '+maxHp();[...$('mStars').children].forEach((e,i)=>e.className=i<G.stars?'on':'');
+  if(P.mode==='foot'){$('iMode').textContent=landH(P.x,P.z)<0.1&&!onQuay(P.x,P.z)?'Svømmer':'Til fots';$('iSpd').textContent='';$('fuelRow').style.display='none'}
+  else if(P.mode==='boat'){const b=P.veh;$('iMode').textContent=b.t.name;$('iSpd').textContent=(Math.hypot(b.u,b.v)*KN).toFixed(1).replace('.',',')+' kn';$('fuelRow').style.display='';$('iFuel').textContent=Math.round(b.fuel*100)+' %';$('iFuelB').style.width=b.fuel*100+'%';$('iFuelB').style.background=b.fuel<0.2?'var(--bad)':'var(--y)'}
+  else if(P.mode==='heli'){$('iMode').textContent='Helikopter';$('iSpd').textContent=Math.round(Math.abs(heli.v)*3.6)+' km/t · '+Math.round(heli.y-Math.max(0,landH(heli.x,heli.z)))+' m';$('fuelRow').style.display='none'}
+  else if(P.mode==='tank'){$('iMode').textContent='Stridsvogn';$('iSpd').textContent=Math.round(Math.abs(tank.v)*3.6)+' km/t';$('fuelRow').style.display='none'}
+  else if(P.mode==='bike'){$('iMode').textContent='Sykkel';$('iSpd').textContent=Math.round(Math.abs(P.veh.v)*3.6)+' km/t';$('fuelRow').style.display='none'}
+  else{$('iMode').textContent=car===pcar?'Politibil (stjålet)':car.stolen?'Stjålet bil':save.scar?'Sportsbil':'Bil';$('iSpd').textContent=Math.round(Math.abs(car.v)*3.6)+' km/t';$('fuelRow').style.display='none'}
+  $('iPlace').textContent=placeName();$('iClock').textContent='Kl. '+clockStr();$('iWeather').textContent=ENV.w;
+  const m=G.mis;$('mis').hidden=!m;if(m){const left=Math.max(0,m.lim-m.t);$('mis').innerHTML='<b>'+m.title+'</b> · '+(m.type==='race'?Math.round(m.t)+' s':Math.floor(left/60)+':'+String(Math.floor(left%60)).padStart(2,'0'))+'<br>'+m.text}
+  $('fight').style.display=['foot','bike','tank','heli','boat'].includes(P.mode)?'flex':'none';$('bJump').style.display=P.mode==='tank'||P.mode==='boat'?'none':'';$('bJump').textContent=P.mode==='heli'?'Opp':'Hopp';$('bDown').style.display=P.mode==='heli'?'':'none';$('bNitro').style.display=P.mode==='boat'&&P.veh&&upOf(P.veh).nitro?'':'none';$('bWsw').style.display=P.mode==='foot'&&save.gun&&save.baz?'':'none';$('bGren').style.display=P.mode==='foot'&&save.gren?'':'none';for(const id of ['bHit','bKick'])$(id).style.display=P.mode==='foot'?'':'none';$('bShoot').style.display=(P.mode==='foot'&&(save.gun||save.baz))||P.mode==='tank'?'':'none';$('bShoot').textContent=P.mode==='tank'?'Skyt (kanon)':save.baz&&save.wsel==='bazooka'?'Skyt (bazooka)':'Skyt';$('bHit').textContent=save.bat?'Slå (balltre)':'Slå';$('bIn').textContent=P.mode==='foot'?'Gå inn':'Gå ut';$('bIn').textContent=P.mode==='foot'?(nearVeh()&&nearVeh().bike?'Sykle':'Gå inn'):P.mode==='bike'?'Gå av':'Gå ut';$('bIn').className=P.mode==='foot'&&nearVeh()?'hot':'';
+  const al=actionLabel();$('bAct').textContent=al;$('bAct').className=al!=='Handling'?'hot':''}
+let last=performance.now(),hudT=0;
+function loop(t){const dt=Math.min(0.05,(t-last)/1000);last=t;step(dt);radioTick(dt);render(dt);hudT+=dt;if(hudT>0.12){hudT=0;hud();drawMap()}requestAnimationFrame(loop)}
+weapHud();villaLook();carLook();if(save.hero==="f")setHero(true);size();if(save.lowgfx)applyGfx();requestAnimationFrame(loop);
+}
+}
+</script>
+<script>
+if('serviceWorker' in navigator){addEventListener('load',()=>navigator.serviceWorker.register('sw.js').catch(()=>{}));}
+try{screen.orientation&&screen.orientation.lock&&screen.orientation.lock('landscape').catch(()=>{});}catch(e){}
+</script>
+</body>
+</html>
