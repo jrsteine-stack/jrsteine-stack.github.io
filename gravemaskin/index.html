@@ -1,0 +1,535 @@
+<!DOCTYPE html>
+<html lang="nb">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
+<title>Gravemaskin-simulator</title>
+<link rel="manifest" href="manifest.webmanifest">
+<meta name="theme-color" content="#121417">
+<meta name="mobile-web-app-capable" content="yes">
+<link rel="icon" href="icons/icon-192.png">
+<link rel="apple-touch-icon" href="icons/icon-192.png">
+
+<link rel="stylesheet" href="fonts/fonts.css">
+<style>
+/* VOICE: saklig og realistisk – som opplæring på ekte maskin
+   IDEA: 20-tonns beltegraver på anleggsplass, med førerhusets instrumenter
+   PICTURE: 3D-scene som fyller skjermen; spaker og instrumenter ligger over bildet
+   COLOUR and TYPE: maskingul #f2b705 på mørkt glass; Atkinson Hyperlegible (lesevennlig) + Barlow Condensed for tall
+   LAYOUT: smal verktøylinje, scene, instrumenter oppe til venstre, joystickar nede i hjørnene, beltespaker i midten */
+:root{color-scheme:dark;--y:#f2b705;--bg:#121417;--ink:#f3f1ea;--mut:#b4b8bd;--ok:#3fbf6a;--bad:#e5483b;--glass:rgba(14,16,19,.62)}
+*{box-sizing:border-box;min-width:0}
+html,body{height:100%;margin:0}
+body{background:var(--bg);color:var(--ink);font:16px/1.5 "Atkinson Hyperlegible",system-ui,sans-serif;display:flex;flex-direction:column;overflow:hidden;user-select:none;-webkit-user-select:none}
+.top{display:flex;gap:6px;padding:6px 8px;padding-top:max(6px,env(safe-area-inset-top));background:#1d2024;border-bottom:3px solid var(--y);align-items:center;overflow-x:auto;flex:none;scrollbar-width:none}
+.top::-webkit-scrollbar{display:none}
+.brand{font:700 18px/1 "Barlow Condensed",sans-serif;color:var(--y);white-space:nowrap;margin-right:4px}
+button{font:700 14px/1.1 "Atkinson Hyperlegible",sans-serif;min-height:40px;padding:6px 10px;border-radius:8px;border:2px solid #4a5058;background:#2c3036;color:var(--ink);cursor:pointer;touch-action:manipulation;white-space:nowrap;flex:none}
+button:focus-visible{outline:3px solid var(--y);outline-offset:2px}
+button.on{background:#1f4a2e;border-color:var(--ok)}
+.stage{position:relative;flex:1;min-height:200px;overflow:hidden}
+#cv{position:absolute;inset:0;width:100%;height:100%;display:block;touch-action:none}
+.hud{position:absolute;left:8px;top:8px;background:var(--glass);border:1px solid rgba(255,255,255,.12);border-radius:10px;padding:6px 10px;font-size:13px;line-height:1.35;min-width:170px;pointer-events:none}
+.hud .r{display:flex;justify-content:space-between;gap:12px}
+.hud b{font:600 16px/1.2 "Barlow Condensed",sans-serif;font-variant-numeric:tabular-nums;white-space:nowrap}
+.bar{height:7px;background:#333;border-radius:4px;margin:2px 0 4px;overflow:hidden}.bar i{display:block;height:100%;width:0;background:var(--ok)}
+.ai{color:var(--y);font-weight:700}
+.chk{position:absolute;right:8px;top:8px;background:var(--glass);border:2px solid var(--y);border-radius:10px;padding:8px 12px;font-size:14px;max-width:260px;pointer-events:none}
+.chk ol{margin:4px 0 0;padding-left:20px}.chk li.ok{color:var(--ok);text-decoration:line-through}
+.toast{position:absolute;left:50%;top:10px;transform:translateX(-50%);background:rgba(15,17,20,.92);border:2px solid var(--y);padding:8px 14px;border-radius:10px;font-weight:700;max-width:min(92%,520px);text-align:center;pointer-events:none;opacity:0;transition:opacity .25s;z-index:2}
+.toast.show{opacity:1}.toast.bad{border-color:var(--bad)}
+.danger{position:absolute;left:50%;top:56px;transform:translateX(-50%);background:var(--bad);color:#fff;font-weight:700;padding:8px 16px;border-radius:8px;white-space:nowrap;pointer-events:none;animation:bl 1s steps(2) infinite}
+.danger[hidden]{display:none}
+@keyframes bl{50%{opacity:.55}}
+.err{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;padding:20px;text-align:center}
+.err[hidden]{display:none}
+.console{position:absolute;left:0;right:0;bottom:0;display:flex;justify-content:space-between;align-items:flex-end;padding:8px 26px calc(8px + env(safe-area-inset-bottom));pointer-events:none}
+.joy,.levers{pointer-events:auto}
+.joy{position:relative;width:150px;height:150px;touch-action:none}
+.base{position:absolute;inset:20px;border-radius:50%;background:radial-gradient(circle at 50% 40%,rgba(70,76,84,.75),rgba(12,13,15,.8));box-shadow:inset 0 4px 10px #000,0 0 0 3px rgba(0,0,0,.6)}
+.knob{position:absolute;left:50%;top:50%;width:54px;height:54px;margin:-27px;border-radius:50%;background:radial-gradient(circle at 35% 30%,#6b6b6b,#111 70%);box-shadow:0 6px 10px rgba(0,0,0,.6);transition:transform .08s}
+.knob::after{content:"";position:absolute;left:19px;top:6px;width:16px;height:8px;border-radius:3px;background:var(--y)}
+.lbl{position:absolute;font-size:11px;line-height:1.1;color:#fff;text-shadow:0 1px 2px #000,0 0 4px #000;text-align:center;width:72px;pointer-events:none;font-weight:700}
+.lbl.u{top:0;left:39px}.lbl.d{bottom:0;left:39px}.lbl.l{left:-24px;top:68px;width:50px}.lbl.r{right:-24px;top:68px;width:50px}
+.levers{display:flex;gap:10px;align-items:flex-end}
+.lev{position:relative;width:46px;height:124px;border-radius:23px;background:rgba(10,11,13,.6);box-shadow:inset 0 3px 8px #000;touch-action:none}
+.lk{position:absolute;left:4px;top:50%;width:38px;height:38px;margin-top:-19px;border-radius:50%;background:radial-gradient(circle at 35% 30%,#6b6b6b,#111 70%);transition:transform .08s}
+.lev span{position:absolute;bottom:-2px;left:-8px;right:-8px;text-align:center;font-size:11px;font-weight:700;text-shadow:0 1px 2px #000;pointer-events:none;transform:translateY(100%)}
+.levers{padding-bottom:16px}
+.modal{position:fixed;inset:0;background:rgba(0,0,0,.72);display:flex;align-items:center;justify-content:center;padding:12px;z-index:5}
+.modal[hidden]{display:none}
+.card{background:#f7f3e8;color:#1b1b1b;border-top:8px solid var(--y);border-radius:12px;max-width:600px;width:100%;max-height:92vh;overflow:auto;padding:18px 20px;font-size:17px;line-height:1.6;letter-spacing:.01em;user-select:text;-webkit-user-select:text}
+.card h2{font:700 30px/1.05 "Barlow Condensed",sans-serif;margin:0 0 8px}
+.card h3{margin:14px 0 4px;font-size:17px}
+.card p{margin:0}
+.card ol,.card ul{margin:0;padding-left:22px}
+.card .hms{background:#fff2c2;border-left:5px solid #c79400;padding:8px 10px;margin-top:12px;border-radius:6px}
+.card .row{display:flex;gap:8px;flex-wrap:wrap;margin-top:14px;position:sticky;bottom:-18px;background:#f7f3e8;padding:8px 0}
+.card button{background:#1b1b1b;color:#fff;border-color:#1b1b1b}
+.card button.alt{background:#fff;color:#1b1b1b}
+.small{font-size:15px;color:#444}
+@media(max-width:600px){.joy{width:132px;height:132px}.base{inset:17px}.lbl.u,.lbl.d{left:30px}.lbl.l,.lbl.r{top:60px}.lev{height:104px;width:40px}.lk{width:32px;height:32px;margin-top:-16px}.hud{font-size:12px;min-width:150px}.chk{top:auto;bottom:160px;right:50%;transform:translateX(50%)}}
+@media(max-height:480px){.joy{width:124px;height:124px}.base{inset:15px}.lbl.u,.lbl.d{left:26px}.lbl.l,.lbl.r{top:56px}.lev{height:96px}.hud{font-size:11px;padding:4px 8px}.hud b{font-size:14px}.chk{font-size:12px}button{min-height:36px;padding:4px 8px}}
+@media(prefers-reduced-motion:reduce){.knob,.lk,.toast{transition:none}.danger{animation:none}}
+</style>
+</head>
+<body>
+<div class="top">
+  <span class="brand">BELTEGRAVER 20 t</span>
+  <button id="bBelt">Belte: av</button>
+  <button id="bEng">Tenning: av</button>
+  <button id="bLock">Sikkerhetsspak: oppe</button>
+  <button id="bRpm">Turtall: arbeid</button>
+  <button id="bHorn">Tut</button>
+  <button id="bCam">Kamera: bak</button>
+  <button id="bHelp">Hjelp</button>
+</div>
+<div class="stage" id="stage">
+  <canvas id="cv"></canvas>
+  <div class="hud">
+    <div class="r"><span>Turtall</span><b id="hRpm">0 o/min</b></div>
+    <div class="r"><span>Hydraulikktrykk</span><b id="hP">0 bar</b></div>
+    <div class="r"><span>Last i skuff</span><b id="hF">0,0 t</b></div>
+    <div class="r"><span>Stabilitet (LMI)</span><b id="hL">0 %</b></div><div class="bar"><i id="hLb"></i></div>
+    <div class="r"><span>Lastebil</span><b id="hT">0,0 / 15 t</b></div><div class="bar"><i id="hTb" style="background:var(--y)"></i></div>
+    <div class="r"><span>Søl ved bil</span><b id="hS">0,0 t</b></div>
+    <div class="r"><span>HMS-avvik</span><b id="hH">0</b></div>
+    <div class="r"><span>Tid</span><b id="hTi">0:00</b></div>
+    <div class="ai" id="hAi"></div>
+  </div>
+  <div class="chk" id="chk"><b>Klargjøring</b><ol>
+    <li id="c1">Ta på setebeltet</li><li id="c2">Sikkerhetsspak oppe, vri om tenningen</li><li id="c3">Senk sikkerhetsspaken</li></ol></div>
+  <div class="toast" id="toast"></div>
+  <div class="danger" id="danger" hidden>PERSON I FARESONEN – STOPP</div>
+  <div class="err" id="err" hidden>Kunne ikke laste 3D-grafikken. Start appen på nytt.</div>
+  <div class="console">
+    <div class="joy" id="jL"><div class="base"></div><div class="knob"></div>
+      <div class="lbl u">Arm ut</div><div class="lbl d">Arm inn</div><div class="lbl l">Sving venstre</div><div class="lbl r">Sving høyre</div></div>
+    <div class="levers">
+      <div class="lev" id="tL"><div class="lk"></div><span>Belte V</span></div>
+      <div class="lev" id="tR"><div class="lk"></div><span>Belte H</span></div>
+    </div>
+    <div class="joy" id="jR"><div class="base"></div><div class="knob"></div>
+      <div class="lbl u">Bom ned</div><div class="lbl d">Bom opp</div><div class="lbl l">Skuff inn</div><div class="lbl r">Skuff ut</div></div>
+  </div>
+</div>
+
+<div class="modal" id="help"><div class="card" id="helpText">
+  <h2>Beltegraver 20 tonn – slik kjører du</h2>
+  <h3>Før start</h3>
+  <ol>
+    <li>Gå rundt maskinen. Se etter folk, lekkasjer og skader.</li>
+    <li>Sett deg inn og ta på setebeltet.</li>
+    <li>Sikkerhetsspaken skal være oppe (låst). Vri om tenningen. Motoren starter bare når spaken er låst.</li>
+    <li>Velg turtall. Senk sikkerhetsspaken. Nå virker spakene.</li>
+  </ol>
+  <h3>Joystickene (ISO-mønster)</h3>
+  <p>Venstre: fram = arm ut, bak = arm inn, til siden = sving.</p>
+  <p>Høyre: fram = bom ned, bak = bom opp, venstre = skuff inn, høyre = skuff ut.</p>
+  <h3>Beltespakene</h3>
+  <p>Begge fram: kjør fram. Én fram og én bak: snu på stedet. Er overvogna svingt bakover, virker beltespakene motsatt vei. Drivhjulet (tannhjulet) sitter bak på beltet.</p>
+  <h3>Hydraulikk og instrumenter</h3>
+  <p>Pumpa deler oljen mellom funksjonene. Bruker du mange funksjoner samtidig, går alt litt saktere. Lavt turtall gir lav fart. Står spakene i ro i 4 sekunder, går motoren ned på auto-tomgang. Hvis en sylinder står i endestopp, hører du overtrykksventilen pipe.</p>
+  <p>LMI viser stabiliteten. Full skuff langt ute over siden er farligst. Over 100 % er det fare for velt.</p>
+  <h3>Oppgave</h3>
+  <p>Grav jord i haugen foran maskinen. Sving 90 grader til høyre og last 15 tonn på lastebilen. Jorda veier ca. 1,8 tonn per kubikk.</p>
+  <div class="hms"><b>HMS</b><ul>
+    <li>Er det en person i faresonen, skal du stoppe alt. Tut, få øyekontakt og vent til personen har gått.</li>
+    <li>Sving aldri skuffa over førerhuset på lastebilen.</li>
+    <li>Ikke grav under maskinen, for da kan den velte.</li>
+    <li>Kjør med skuffa lavt.</li>
+    <li>Avslutt slik: senk skuffa til bakken, løft sikkerhetsspaken og slå av tenningen.</li></ul></div>
+  <p class="small" style="margin-top:10px">PC: W/S arm, A/D sving, piltaster bom og skuff, Q/Z venstre belte, E/C høyre belte. Dra i bildet når kameraet står på «fritt».</p>
+  <div class="row"><button id="bGo">Start</button><button class="alt" id="bRead">Les opp</button></div>
+</div></div>
+
+<div class="modal" id="done" hidden><div class="card" id="doneCard">
+  <h2>Lastebilen er full</h2>
+  <p id="doneTxt"></p>
+  <div class="hms">Husk avslutningen: senk skuffa til bakken, løft sikkerhetsspaken og slå av tenningen.</div>
+  <div class="row"><button id="bAgain">Ny runde</button><button class="alt" id="bClose">Lukk</button><button class="alt" id="bReadDone">Les opp</button></div>
+</div></div>
+
+<script src="lib/three.min.js"></script>
+<script>
+{
+const $=id=>document.getElementById(id);
+if(!window.THREE){$('err').hidden=false}else{
+const D=Math.PI/180,clamp=(v,a,b)=>Math.max(a,Math.min(b,v)),V3=THREE.Vector3,YV=new V3(0,1,0);
+const L1=5.7,L2=2.9,AZ=0.3;
+const LIM={b:[-38,62],s:[-158,-28],q:[-135,35]};
+const GOAL=15,DENS=1.8,CAP=1.05,RPMS=[900,1700,2000],RPMN=['tomgang','arbeid','full'];
+const SPD={b:20,s:28,q:45,t:40,tr:1.2};
+const TRK={x:0,z:8};
+const TBOX=[[-3.35,4.85,0,1.42,-1.32,1.32],[-3.35,2.3,1.4,2.6,1.12,1.32],[-3.35,2.3,1.4,2.6,-1.32,-1.12],[-3.35,-3.12,1.4,2.6,-1.32,1.32],[2.12,2.32,1.4,2.95,-1.32,1.32],[2.4,4.85,0,3.35,-1.25,1.25]];
+
+// ---------- scene ----------
+const cv=$('cv'),R=new THREE.WebGLRenderer({canvas:cv,antialias:true});
+R.setPixelRatio(Math.min(2,devicePixelRatio||1));R.shadowMap.enabled=true;R.shadowMap.type=THREE.PCFSoftShadowMap;
+const scene=new THREE.Scene();scene.background=new THREE.Color(0xc4d6e2);scene.fog=new THREE.Fog(0xc4d6e2,45,130);
+const cam=new THREE.PerspectiveCamera(58,1,0.08,400);
+scene.add(new THREE.HemisphereLight(0xe4f0ff,0x5a4a3a,0.72));
+const sun=new THREE.DirectionalLight(0xfff0da,0.95);sun.position.set(16,30,10);sun.castShadow=true;sun.shadow.mapSize.set(1024,1024);
+Object.assign(sun.shadow.camera,{left:-20,right:20,top:20,bottom:-20,near:1,far:90});sun.shadow.bias=-0.0006;scene.add(sun,sun.target);
+const M=(c,o)=>new THREE.MeshStandardMaterial(Object.assign({color:c,roughness:.7,metalness:.1},o||{}));
+const mY=M(0xe2a20a,{roughness:.5}),mYd=M(0xb98204,{roughness:.55}),mD=M(0x25272a,{roughness:.9}),mS=M(0x6d7379,{metalness:.5,roughness:.45}),
+ mC=M(0xe3e8ec,{metalness:.9,roughness:.15}),mG=M(0x9cc5da,{transparent:true,opacity:.25,roughness:.05,side:THREE.DoubleSide,depthWrite:false}),
+ mDirt=M(0x5e4029,{roughness:1}),mRed=M(0xb3302a,{roughness:.5}),mTr=M(0x8d9298,{metalness:.3,roughness:.6}),mW=M(0xf4f4f4),mO=M(0xff7a00);
+function bx(x0,x1,y0,y1,z0,z1,m,p,noShadow){const o=new THREE.Mesh(new THREE.BoxGeometry(x1-x0,y1-y0,z1-z0),m);o.position.set((x0+x1)/2,(y0+y1)/2,(z0+z1)/2);o.castShadow=!noShadow;o.receiveShadow=true;p.add(o);return o}
+function cy(r,h,m,p,seg){const o=new THREE.Mesh(new THREE.CylinderGeometry(r,r,h,seg||18),m);o.castShadow=true;o.receiveShadow=true;p.add(o);return o}
+function pin(p,x,y,z,len){const c=cy(0.1,len||0.7,mS,p,12);c.rotation.x=Math.PI/2;c.position.set(x,y,z||0);return c}
+function beam(p,x0,y0,x1,y1,h,w,m){const dx=x1-x0,dy=y1-y0,l=Math.hypot(dx,dy),o=new THREE.Mesh(new THREE.BoxGeometry(l+h*0.35,h,w),m);
+  o.position.set((x0+x1)/2,(y0+y1)/2,0);o.rotation.z=Math.atan2(dy,dx);o.castShadow=true;o.receiveShadow=true;p.add(o);return o}
+
+// ---------- terreng ----------
+const TS=48,TN=160,TC=TS/TN,TV=TN+1,HALF=TS/2,NV=TV*TV;
+const tg=new THREE.PlaneGeometry(TS,TS,TN,TN);tg.rotateX(-Math.PI/2);
+const tp=tg.attributes.position,H=new Float32Array(NV),DI=new Uint8Array(NV),VX=new Int32Array(NV),tcol=new Float32Array(NV*3);
+for(let k=0;k<NV;k++){const i=Math.round((tp.getZ(k)+HALF)/TC),j=Math.round((tp.getX(k)+HALF)/TC);VX[i*TV+j]=k}
+tg.setAttribute('color',new THREE.BufferAttribute(tcol,3));
+const terr=new THREE.Mesh(tg,new THREE.MeshStandardMaterial({vertexColors:true,roughness:1}));terr.receiveShadow=true;scene.add(terr);
+const mOut=M(0x5f6b45,{roughness:1});for(const [x,z,w,d] of [[0,-162,600,276],[0,162,600,276],[-162,0,276,48],[162,0,276,48]]){const o=new THREE.Mesh(new THREE.PlaneGeometry(w,d),mOut);o.rotation.x=-Math.PI/2;o.position.set(x,4.18,z);scene.add(o)}
+function colOf(g){const k=VX[g],x=tp.getX(k),z=tp.getZ(k),n=0.035*Math.sin(x*3.1+z*1.7)+0.03*Math.sin(x*7.3-z*5.1),e=Math.max(Math.abs(x),Math.abs(z));
+  let c=DI[g]?[.33,.22,.13]:H[g]>0.12&&e<18?[.42,.29,.17]:e>18.3?[.37,.42,.26]:[.47,.44,.35];
+  tcol[k*3]=c[0]+n;tcol[k*3+1]=c[1]+n;tcol[k*3+2]=c[2]+n}
+function initTerrain(){for(let i=0;i<TV;i++)for(let j=0;j<TV;j++){const g=i*TV+j,x=-HALF+j*TC,z=-HALF+i*TC,e=Math.max(Math.abs(x),Math.abs(z));
+  let h=0.03*Math.sin(x*0.9)*Math.cos(z*0.7)+2.5*Math.exp(-((x-8.8)**2+(z+0.6)**2)/(2.9**2))*(1+0.06*Math.sin(x*2.3+z*1.9));
+  if(e>18)h+=(e-18)*0.7;H[g]=h;DI[g]=0;tp.setY(VX[g],h);colOf(g)}
+  tp.needsUpdate=true;tg.attributes.color.needsUpdate=true;tg.computeVertexNormals()}
+function hAt(x,z){const fj=clamp((x+HALF)/TC,0,TN-0.001),fi=clamp((z+HALF)/TC,0,TN-0.001),i=fi|0,j=fj|0,a=fi-i,b=fj-j,g=i*TV+j;
+  return H[g]*(1-a)*(1-b)+H[g+1]*(1-a)*b+H[g+TV]*a*(1-b)+H[g+TV+1]*a*b}
+let tDirty=0,tTimer=0;
+function modT(x,z,r,dv,floor){const cells=[];
+  const i0=Math.max(0,Math.floor((z-r+HALF)/TC)),i1=Math.min(TN,Math.ceil((z+r+HALF)/TC)),j0=Math.max(0,Math.floor((x-r+HALF)/TC)),j1=Math.min(TN,Math.ceil((x+r+HALF)/TC));
+  for(let i=i0;i<=i1;i++)for(let j=j0;j<=j1;j++){const cx=-HALF+j*TC,cz=-HALF+i*TC;if((cx-x)**2+(cz-z)**2<=r*r)cells.push(i*TV+j)}
+  if(!cells.length)return;const dh=dv/(cells.length*TC*TC);
+  for(const g of cells){let h=H[g]+dh;if(dv<0&&floor!==undefined)h=Math.max(h,Math.min(H[g],floor));H[g]=Math.max(-4,h);DI[g]=1;tp.setY(VX[g],H[g]);colOf(g)}
+  tDirty=1}
+
+function cutT(x,z,r,floor,maxV){const cells=[];let tot=0;
+  const i0=Math.max(0,Math.floor((z-r+HALF)/TC)),i1=Math.min(TN,Math.ceil((z+r+HALF)/TC)),j0=Math.max(0,Math.floor((x-r+HALF)/TC)),j1=Math.min(TN,Math.ceil((x+r+HALF)/TC));
+  for(let i=i0;i<=i1;i++)for(let j=j0;j<=j1;j++){const g=i*TV+j,cx=-HALF+j*TC,cz=-HALF+i*TC;if((cx-x)**2+(cz-z)**2<=r*r&&H[g]>floor){cells.push(g);tot+=(H[g]-floor)*TC*TC}}
+  if(tot<=0||maxV<=0)return 0;const k=Math.min(1,maxV/tot);
+  for(const g of cells){H[g]-=(H[g]-floor)*k;DI[g]=1;tp.setY(VX[g],H[g]);colOf(g)}tDirty=1;return tot*k}
+// ---------- anleggsplass ----------
+const site=new THREE.Group();scene.add(site);
+for(let a=0;a<360;a+=24){const r=15.5,c=new THREE.Mesh(new THREE.ConeGeometry(0.22,0.7,12),mO);c.position.set(Math.cos(a*D)*r,0.35,Math.sin(a*D)*r);c.castShadow=true;site.add(c)}
+const cont=bx(-14,-8,0,2.6,-13,-10.6,M(0x35607a,{roughness:.6}),site);
+for(let x=-14;x<=-8;x+=0.5)bx(x-0.04,x+0.04,0.05,2.55,-13.02,-12.99,M(0x2b4f66),site,true);
+
+// ---------- lastebil ----------
+const truck=new THREE.Group();truck.position.set(TRK.x,0,TRK.z);scene.add(truck);
+bx(-3.3,4.8,0.6,1.2,-0.95,0.95,mD,truck);
+for(const x of [-2.6,-1.3,3.7])for(const s of [-1,1]){const w=cy(0.55,0.45,mD,truck,20);w.rotation.x=Math.PI/2;w.position.set(x,0.55,s*1.02);const hub=cy(0.24,0.47,mS,truck,12);hub.rotation.x=Math.PI/2;hub.position.copy(w.position)}
+bx(-3.35,2.3,1.2,1.4,-1.32,1.32,mTr,truck);
+bx(-3.35,2.3,1.4,2.6,1.12,1.32,mTr,truck);bx(-3.35,2.3,1.4,2.6,-1.32,-1.12,mTr,truck);
+bx(-3.35,-3.12,1.4,2.6,-1.32,1.32,mTr,truck);bx(2.12,2.32,1.4,2.95,-1.32,1.32,mTr,truck);
+bx(2.4,4.85,1.1,3.3,-1.25,1.25,mRed,truck);bx(4.2,4.87,2.2,3.15,-1.15,1.15,mG,truck,true);bx(2.9,4.0,2.25,3.1,1.24,1.27,mG,truck,true);bx(2.9,4.0,2.25,3.1,-1.27,-1.24,mG,truck,true);
+const heap=new THREE.Mesh(new THREE.SphereGeometry(1,24,12,0,Math.PI*2,0,Math.PI/2),mDirt);heap.position.set(-0.5,1.4,0);heap.scale.set(2.65,0.001,1.1);heap.castShadow=true;truck.add(heap);
+const driver=new THREE.Group();truck.add(driver);driver.position.set(3.4,2.2,-0.4);cy(0.13,0.4,mO,driver);const dh=new THREE.Mesh(new THREE.SphereGeometry(0.12,12,8),M(0xe0b090));dh.position.y=0.33;driver.add(dh);
+
+// ---------- gravemaskin ----------
+const root=new THREE.Group();scene.add(root);
+const tilt=new THREE.Group();root.add(tilt);
+const under=new THREE.Group();tilt.add(under);
+for(const s of [-1,1]){const z=s*1.15;
+  bx(-1.85,1.85,0.05,0.95,z-0.3,z+0.3,mD,under);
+  for(const x of [-1.85,1.85]){const c=cy(0.45,0.6,mD,under,24);c.rotation.x=Math.PI/2;c.position.set(x,0.5,z)}
+  const sp=cy(0.4,0.64,M(0x3d4044,{metalness:.5,roughness:.4}),under,12);sp.rotation.x=Math.PI/2;sp.position.set(-1.85,0.56,z);
+  for(let x=-1.7;x<=1.7;x+=0.34)bx(x-0.05,x+0.05,0.94,1.0,z-0.31,z+0.31,M(0x1a1b1d),under,true);
+  for(const x of [-1,0,1]){const rl=cy(0.13,0.62,mS,under,10);rl.rotation.x=Math.PI/2;rl.position.set(x,0.2,z)}
+  bx(1.4,1.9,0.42,0.62,z-0.32,z+0.32,mY,under,true);}
+bx(-1.4,1.4,0.35,0.85,-0.85,0.85,mD,under);
+cy(0.62,0.12,mS,under).position.set(0,0.95,0);
+
+const upper=new THREE.Group();upper.position.y=1.0;tilt.add(upper);
+bx(-2.6,1.5,0.06,0.36,-1.45,1.45,mY,upper);
+bx(-2.6,-0.18,0.36,1.28,-0.4,1.45,mY,upper);
+bx(-2.6,-1.6,0.36,1.28,-1.45,-0.4,mY,upper);
+bx(-3.0,-2.15,0.06,1.38,-1.42,1.42,mYd,upper);
+bx(0.3,1.3,0.36,1.25,-0.05,0.65,mY,upper);
+bx(0.15,1.5,0.36,0.95,0.75,1.45,mY,upper);
+for(let x=-2.2;x<=-0.7;x+=0.25)bx(x-0.05,x+0.05,1.28,1.31,0.1,1.3,mD,upper,true);
+cy(0.07,0.7,mD,upper).position.set(-1.0,1.6,0.9);
+bx(-1.55,-0.15,0.36,0.42,-1.45,-0.4,mD,upper,true);
+const cab=new THREE.Group();upper.add(cab);
+const CX0=-0.15,CX1=1.45,CY0=0.36,CY1=2.08,CZ0=-1.42,CZ1=-0.48;
+bx(CX0,CX1,CY0,CY0+0.08,CZ0,CZ1,mD,cab);bx(CX0-0.02,CX1+0.02,CY1-0.08,CY1,CZ0-0.02,CZ1+0.02,mY,cab);
+for(const [x,z] of [[CX0,CZ0],[CX0,CZ1],[CX1,CZ0],[CX1,CZ1]])bx(x-0.04,x+0.04,CY0,CY1,z-0.04,z+0.04,mD,cab);
+bx(CX0+0.6,CX0+0.66,CY0,CY1,CZ0-0.03,CZ0+0.03,mD,cab);bx(CX0,CX1,0.95,1.0,CZ1-0.03,CZ1+0.03,mD,cab);bx(CX1-0.03,CX1+0.03,0.92,0.98,CZ0,CZ1,mD,cab);
+bx(CX0,CX1,CY0+0.08,CY1-0.08,CZ0,CZ1,mG,cab,true);
+bx(0.05,0.55,0.45,0.95,-1.2,-0.7,M(0x333333),cab,true);bx(-0.05,0.08,0.95,1.55,-1.2,-0.7,M(0x333333),cab,true);
+const mirror=bx(1.5,1.58,1.9,2.25,-1.55,-1.47,mD,cab,true);
+const beacon=new THREE.Mesh(new THREE.CylinderGeometry(0.09,0.09,0.14,12),new THREE.MeshBasicMaterial({color:0xff9a00}));beacon.position.set(0.2,CY1+0.08,-0.7);cab.add(beacon);
+
+const boomG=new THREE.Group();boomG.position.set(0.75,1.05,AZ);upper.add(boomG);
+const KX=L1*0.5,KY=0.62;
+beam(boomG,0,0,KX,KY,0.62,0.52,mY);beam(boomG,KX,KY,L1,0,0.5,0.46,mY);
+pin(boomG,0,0,0,0.8);pin(boomG,L1*0.4,-0.24,0,0.9);pin(boomG,KX,KY+0.35,0,0.6);
+const stickG=new THREE.Group();stickG.position.set(L1,0,0);boomG.add(stickG);
+beam(stickG,-0.75,0.12,L2,0,0.44,0.38,mY);pin(stickG,0,0,0,0.75);pin(stickG,L2,0,0,0.8);pin(stickG,-0.72,0.42,0,0.5);
+const bucketG=new THREE.Group();bucketG.position.set(L2,0,0);stickG.add(bucketG);
+const PO=[[0,0.05],[0.22,0.62],[0.95,0.74],[1.4,0.3],[1.47,0]],PI=[[1.36,0.03],[1.3,0.24],[0.92,0.63],[0.3,0.54],[0.1,0.06]];
+const sh=new THREE.Shape();sh.moveTo(0,0);PO.forEach(p=>sh.lineTo(p[0],p[1]));PI.forEach(p=>sh.lineTo(p[0],p[1]));sh.lineTo(0,0);
+let bg=new THREE.ExtrudeGeometry(sh,{depth:1.3,bevelEnabled:false});bg.translate(0,0,-0.65);
+const bShell=new THREE.Mesh(bg,M(0x3b3f44,{metalness:.35,roughness:.6}));bShell.castShadow=true;bucketG.add(bShell);
+const sp2=new THREE.Shape();sp2.moveTo(0,0);PO.forEach(p=>sp2.lineTo(p[0],p[1]));sp2.lineTo(0,0);
+for(const z of [-0.69,0.65]){const g=new THREE.ExtrudeGeometry(sp2,{depth:0.04,bevelEnabled:false});const m=new THREE.Mesh(g,M(0x3b3f44,{metalness:.35,roughness:.6}));m.position.z=z;m.castShadow=true;bucketG.add(m)}
+for(let i=0;i<5;i++)bx(1.45,1.62,-0.04,0.06,-0.56+i*0.28-0.05,-0.56+i*0.28+0.05,mS,bucketG,true);
+bx(0.12,0.4,0.55,0.8,-0.15,0.15,mY,bucketG,true);
+const sp3=new THREE.Shape();sp3.moveTo(0.12,0.06);[[0.3,0.52],[0.9,0.6],[1.28,0.22],[1.34,0.03]].forEach(p=>sp3.lineTo(p[0],p[1]));sp3.lineTo(0.12,0.06);
+const dg=new THREE.ExtrudeGeometry(sp3,{depth:1.22,bevelEnabled:false});dg.translate(0,0,-0.61);
+const dirtIn=new THREE.Mesh(dg,mDirt);bucketG.add(dirtIn);
+const dome=new THREE.Mesh(new THREE.SphereGeometry(1,16,8,0,Math.PI*2,0,Math.PI/2),mDirt);dome.rotation.x=Math.PI;dome.position.set(0.72,0.02,0);bucketG.add(dome);
+const mk={},W={};
+function marker(p,n,x,y,z){const o=new THREE.Object3D();o.position.set(x,y,z);p.add(o);mk[n]=o;W[n]=new V3()}
+marker(bucketG,'tip',1.55,0,0);marker(bucketG,'tipL',1.5,0,0.62);marker(bucketG,'tipR',1.5,0,-0.62);
+marker(bucketG,'back',0.95,0.74,0);marker(bucketG,'hinge',0,0,0);marker(bucketG,'heel',0.25,0.65,0);marker(bucketG,'mouth',0.72,-0.1,0);
+// sylindre
+function mkCyl(r,L){const g=new THREE.Group();upper.add(g);const bar=cy(r,1,mYd,g,14),rod=cy(r*0.45,1,mC,g,10);return {g,bar,rod,L}}
+const cB1=mkCyl(0.12,2.0),cB2=mkCyl(0.12,2.0),cS=mkCyl(0.12,1.9),cQ=mkCyl(0.1,1.3);
+const tmpA=new V3(),tmpB=new V3(),tmpD=new V3();
+function setCyl(c,a,b){tmpD.subVectors(b,a);const len=tmpD.length();tmpD.normalize();const L=Math.min(c.L,len*0.85);
+  c.g.position.copy(a);c.g.quaternion.setFromUnitVectors(YV,tmpD);c.bar.scale.y=L;c.bar.position.y=L/2;const rl=len-L*0.4;c.rod.scale.y=rl;c.rod.position.y=L*0.4+rl/2}
+function toUp(o,x,y,z,out){out.set(x,y,z);while(o!==upper){out.applyMatrix4(o.matrix);o=o.parent}return out}
+function updCyl(){
+  for(const [c,s] of [[cB1,1],[cB2,-1]]){tmpA.set(1.3,0.42,AZ+s*0.34);toUp(boomG,L1*0.4,-0.24,s*0.34,tmpB);setCyl(c,tmpA,tmpB)}
+  toUp(boomG,KX,KY+0.35,0,tmpA);toUp(stickG,-0.72,0.42,0,tmpB);setCyl(cS,tmpA,tmpB);
+  toUp(stickG,0.3,0.32,0,tmpA);toUp(bucketG,0.26,0.7,0,tmpB);setCyl(cQ,tmpA,tmpB)}
+
+// arbeider
+const worker=new THREE.Group();scene.add(worker);worker.visible=false;
+bx(-0.12,0.12,0,0.85,-0.2,-0.04,M(0x23324e),worker);bx(-0.12,0.12,0,0.85,0.04,0.2,M(0x23324e),worker);
+bx(-0.15,0.15,0.85,1.45,-0.24,0.24,mO,worker);bx(-0.16,0.16,1.05,1.12,-0.25,0.25,mW,worker,true);bx(-0.16,0.16,1.25,1.32,-0.25,0.25,mW,worker,true);
+const wh=new THREE.Mesh(new THREE.SphereGeometry(0.13,12,8),M(0xe0b090));wh.position.y=1.6;worker.add(wh);
+const wht=new THREE.Mesh(new THREE.SphereGeometry(0.16,12,8,0,Math.PI*2,0,Math.PI/2),mW);wht.position.y=1.65;worker.add(wht);
+worker.traverse(o=>{if(o.isMesh)o.castShadow=true});
+
+// partikler
+const MAXP=700,pg=new THREE.BufferGeometry(),pp=new Float32Array(MAXP*3);pg.setAttribute('position',new THREE.BufferAttribute(pp,3));
+const pts=new THREE.Points(pg,new THREE.PointsMaterial({color:0x5e4029,size:0.16}));pts.frustumCulled=false;scene.add(pts);
+
+// ---------- tilstand ----------
+let S;
+function reset(){const keep=S?{belt:S.belt,eng:S.eng,lock:true,rpm:S.rpm,rpmSet:S.rpmSet}:{belt:false,eng:false,lock:true,rpm:0,rpmSet:1};
+  S=Object.assign({b:35,s:-100,q:-90,th:0,psi:0,mx:0,mz:0,my:0,vb:0,vs:0,vq:0,vt:0,vl:0,vr:0,fill:0,load:0,spill:0,hms:0,
+    t:0,started:false,done:false,idleT:0,press:0,relief:false,lmi:0,lastM:0,tiltA:0,parts:[],cool:{},info:{},
+    wk:{on:false,next:30,phase:0,t:0,p:new V3(),v:new V3()}},keep);
+  initTerrain();S.my=groundUnder(0,0,0);updBtns()}
+function groundUnder(x,z,psi){let m=-9;const c=Math.cos(psi),s=Math.sin(psi);
+  for(const [a,b] of [[-2,-1.15],[2,-1.15],[-2,1.15],[2,1.15],[0,0]])m=Math.max(m,hAt(x+a*c-b*s,z+a*s+b*c));return m}
+
+// ---------- meldinger og lyd ----------
+let toastT=0;
+function say(msg,bad){const t=$('toast');t.textContent=msg;t.className='toast show'+(bad?' bad':'');toastT=3.4}
+function hms(key,msg){if((S.cool[key]||0)>0)return;S.cool[key]=4;S.hms++;say('HMS-avvik: '+msg,true);beep(260,0.3)}
+function info(key,msg){if(S.info[key])return;S.info[key]=1;say(msg)}
+let AC=null,sn=null;
+function audio(){if(!AC){try{AC=new (window.AudioContext||window.webkitAudioContext)()}catch(e){}}if(AC&&AC.state==='suspended')AC.resume()}
+function soundOn(on){audio();if(!AC)return;
+  if(on&&!sn){const g=AC.createGain();g.gain.value=0;g.connect(AC.destination);
+    const lp=AC.createBiquadFilter();lp.type='lowpass';lp.frequency.value=380;lp.connect(g);
+    const o1=AC.createOscillator();o1.type='sawtooth';o1.connect(lp);
+    const o2=AC.createOscillator();o2.type='square';const g2=AC.createGain();g2.gain.value=0.3;o2.connect(g2);g2.connect(lp);
+    const wh=AC.createOscillator();wh.type='triangle';const wg=AC.createGain();wg.gain.value=0;wh.connect(wg);wg.connect(AC.destination);
+    const nb=AC.createBuffer(1,AC.sampleRate,AC.sampleRate),d=nb.getChannelData(0);for(let i=0;i<d.length;i++)d[i]=Math.random()*2-1;
+    const ns=AC.createBufferSource();ns.buffer=nb;ns.loop=true;const bp=AC.createBiquadFilter();bp.type='bandpass';bp.frequency.value=1600;bp.Q.value=5;
+    const rg=AC.createGain();rg.gain.value=0;ns.connect(bp);bp.connect(rg);rg.connect(AC.destination);
+    const al=AC.createOscillator();al.type='square';al.frequency.value=1050;const ag=AC.createGain();ag.gain.value=0;al.connect(ag);ag.connect(AC.destination);
+    const all=[o1,o2,wh,ns,al];all.forEach(o=>o.start());sn={g,lp,o1,o2,wh,wg,rg,ag,all}}
+  if(!on&&sn){const s=sn;sn=null;s.g.gain.setTargetAtTime(0,AC.currentTime,0.4);s.wg.gain.value=0;s.rg.gain.value=0;s.ag.gain.value=0;setTimeout(()=>s.all.forEach(o=>{try{o.stop()}catch(_){}}),2000)}}
+function soundUpd(flow,travel,t){if(!sn)return;const n=AC.currentTime,f=16+S.rpm/2000*30;
+  sn.o1.frequency.setTargetAtTime(f,n,0.06);sn.o2.frequency.setTargetAtTime(f*0.5,n,0.06);sn.lp.frequency.setTargetAtTime(260+S.rpm*0.14+flow*260,n,0.06);
+  sn.g.gain.setTargetAtTime(S.rpm>150?0.045+S.rpm/2000*0.05+flow*0.02:0,n,0.1);
+  sn.wh.frequency.setTargetAtTime(200+flow*420,n,0.05);sn.wg.gain.setTargetAtTime(flow*0.01,n,0.05);
+  sn.rg.gain.setTargetAtTime(S.relief?0.035:0,n,0.03);sn.ag.gain.setTargetAtTime(travel&&(t%1)<0.5?0.03:0,n,0.01)}
+function beep(f,d,v){audio();if(!AC)return;const o=AC.createOscillator(),g=AC.createGain();o.type='square';o.frequency.value=f;g.gain.value=v||0.05;o.connect(g);g.connect(AC.destination);o.start();g.gain.setTargetAtTime(0,AC.currentTime+d,0.03);o.stop(AC.currentTime+d+0.3)}
+
+// ---------- knapper ----------
+function updBtns(){
+  $('bBelt').textContent='Belte: '+(S.belt?'på':'av');$('bBelt').className=S.belt?'on':'';
+  $('bEng').textContent='Tenning: '+(S.eng?'på':'av');$('bEng').className=S.eng?'on':'';
+  $('bLock').textContent='Sikkerhetsspak: '+(S.lock?'oppe':'nede');$('bLock').className=S.lock?'':'on';
+  $('bRpm').textContent='Turtall: '+RPMN[S.rpmSet];
+  $('c1').className=S.belt?'ok':'';$('c2').className=S.eng?'ok':'';$('c3').className=!S.lock?'ok':'';
+  $('chk').style.display=S.belt&&S.eng&&!S.lock?'none':''}
+$('bBelt').onclick=()=>{if(S.belt&&!S.lock)hms('belt','Ikke ta av beltet med hydraulikken aktiv.');S.belt=!S.belt;updBtns()};
+$('bEng').onclick=()=>{audio();
+  if(!S.eng){if(!S.lock){say('Motoren starter bare med sikkerhetsspaken oppe (låst).',true);return}if(!S.belt)say('Tips: ta på setebeltet før du starter.');
+    S.eng=true;soundOn(true);beep(600,0.08,0.03)}
+  else{const gnd=W.tip.y-hAt(W.tip.x,W.tip.z);if(gnd>0.6)hms('stop','Senk skuffa til bakken før du slår av motoren.');
+    const h0=S.hms;if(!S.lock)hms('stoplock','Løft sikkerhetsspaken før du slår av motoren.');S.eng=false;soundOn(false);if(S.done&&S.hms===h0)say('Riktig avslutning – skuffa på bakken, spaken oppe og motoren av. Godt jobba!')}
+  updBtns()};
+$('bLock').onclick=()=>{
+  if(S.lock&&!S.belt){say('Ta på setebeltet først.',true);return}
+  if(S.lock&&!S.eng){say('Start motoren først.',true);return}
+  S.lock=!S.lock;if(!S.lock&&!S.started){S.started=true;say('Klar. Grav i haugen foran maskinen.')}updBtns()};
+$('bRpm').onclick=()=>{S.rpmSet=(S.rpmSet+1)%3;S.idleT=0;updBtns()};
+$('bHorn').onclick=()=>{beep(410,0.55,0.06);beep(515,0.55,0.05);const w=S.wk;if(w.on&&w.phase<2){w.phase=2;w.t=0;say('Personen har sett deg og går ut av faresonen.')}};
+const CAMS=['bak','førerhus','fritt'];let camMode=0;
+$('bCam').onclick=()=>{camMode=(camMode+1)%3;$('bCam').textContent='Kamera: '+CAMS[camMode];cam.fov=camMode===1?72:58;cam.updateProjectionMatrix()};
+$('bHelp').onclick=()=>$('help').hidden=false;
+$('bGo').onclick=()=>{$('help').hidden=true;audio();try{speechSynthesis.cancel()}catch(e){}};
+function speak(el){try{speechSynthesis.cancel();const u=new SpeechSynthesisUtterance(el.innerText);u.lang='nb-NO';u.rate=0.95;speechSynthesis.speak(u)}catch(e){say('Opplesning virker ikke i denne nettleseren.')}}
+$('bRead').onclick=()=>speak($('helpText'));$('bReadDone').onclick=()=>speak($('doneCard'));
+$('bAgain').onclick=()=>{$('done').hidden=true;reset()};$('bClose').onclick=()=>$('done').hidden=true;
+
+// ---------- spaker ----------
+function joy(el,vert){const st={x:0,y:0,id:null},kn=el.querySelector(vert?'.lk':'.knob'),base=vert?el:el.querySelector('.base');
+  const mv=e=>{const r=base.getBoundingClientRect();
+    if(vert){let dy=(e.clientY-r.top-r.height/2)/(r.height/2-18);dy=clamp(dy,-1,1);kn.style.transform=`translateY(${dy*(r.height/2-22)}px)`;st.y=-dy;return}
+    const Rr=r.width/2;let dx=(e.clientX-r.left-Rr)/Rr,dy=(e.clientY-r.top-Rr)/Rr;const m=Math.hypot(dx,dy);if(m>1){dx/=m;dy/=m}
+    kn.style.transform=`translate(${dx*Rr*0.8}px,${dy*Rr*0.8}px)`;st.x=dx;st.y=-dy};
+  el.addEventListener('pointerdown',e=>{st.id=e.pointerId;el.setPointerCapture(e.pointerId);kn.style.transition='none';mv(e);audio()});
+  el.addEventListener('pointermove',e=>{if(e.pointerId===st.id)mv(e)});
+  const up=e=>{if(e.pointerId!==st.id)return;st.id=null;st.x=st.y=0;kn.style.transition='';kn.style.transform=''};
+  el.addEventListener('pointerup',up);el.addEventListener('pointercancel',up);return st}
+const JL=joy($('jL')),JR=joy($('jR')),TL=joy($('tL'),1),TR=joy($('tR'),1);
+const keys={};addEventListener('keydown',e=>{keys[e.key.toLowerCase()]=1;if(e.key.startsWith('Arrow'))e.preventDefault()});addEventListener('keyup',e=>{keys[e.key.toLowerCase()]=0});
+const dz=v=>Math.abs(v)<0.1?0:(v-Math.sign(v)*0.1)/0.9;
+let orb={yaw:-2.3,pitch:0.45,dist:17,id:null,x:0,y:0};
+cv.addEventListener('pointerdown',e=>{if(camMode!==2)return;orb.id=e.pointerId;orb.x=e.clientX;orb.y=e.clientY;cv.setPointerCapture(e.pointerId)});
+cv.addEventListener('pointermove',e=>{if(e.pointerId!==orb.id)return;orb.yaw+=(e.clientX-orb.x)*0.008;orb.pitch=clamp(orb.pitch+(e.clientY-orb.y)*0.006,0.08,1.35);orb.x=e.clientX;orb.y=e.clientY});
+cv.addEventListener('pointerup',()=>orb.id=null);
+cv.addEventListener('wheel',e=>{orb.dist=clamp(orb.dist+e.deltaY*0.01,6,40)},{passive:true});
+
+// ---------- kinematikk ----------
+const bq=new THREE.Quaternion(),vW=new V3(),tmp=new V3();
+function applyPose(){root.position.set(S.mx,S.my,S.mz);root.rotation.y=-S.psi;upper.rotation.y=-S.th*D;
+  boomG.rotation.z=S.b*D;stickG.rotation.z=S.s*D;bucketG.rotation.z=S.q*D;
+  const t=S.th*D;tilt.quaternion.setFromAxisAngle(tmp.set(-Math.sin(t),0,Math.cos(t)),-S.tiltA);
+  root.updateMatrixWorld(true);for(const n in mk)mk[n].getWorldPosition(W[n]);bucketG.getWorldQuaternion(bq);vW.set(0,1,0).applyQuaternion(bq)}
+function inTruck(p){tmp.set(p.x-TRK.x,p.y,p.z-TRK.z);for(const b of TBOX)if(tmp.x>b[0]&&tmp.x<b[1]&&tmp.y>b[2]&&tmp.y<b[3]&&tmp.z>b[4]&&tmp.z<b[5])return true;return false}
+const PTS=['tip','tipL','tipR','back','hinge','heel'];
+function blocked(pen0){
+  const pn=hAt(W.tip.x,W.tip.z)-W.tip.y;if(pn>1.0&&pn>pen0+0.003)return 'soil';
+  for(const n of PTS){const p=W[n],g=hAt(p.x,p.z);if(n==='hinge'&&p.y<g-0.2)return 'soil';
+    if(inTruck(p))return 'truck';
+    tmp.copy(p);upper.worldToLocal(tmp);if(tmp.x<1.7&&tmp.x>-3.1&&tmp.y<2.25&&Math.abs(tmp.z)<1.6)return 'self';
+    tmp.copy(p);root.worldToLocal(tmp);if(Math.abs(tmp.x)<2.4&&Math.abs(tmp.z)<1.55&&tmp.y<1.05)return 'self'}
+  return null}
+function hDist(p){return Math.hypot(p.x-S.mx,p.z-S.mz)}
+
+// ---------- simulering ----------
+function step(dt){
+  for(const k in S.cool)S.cool[k]-=dt;
+  if(toastT>0){toastT-=dt;if(toastT<=0)$('toast').className='toast'}
+  const ready=S.belt&&S.eng&&!S.lock;
+  let iS=dz(JL.y)+(keys.w?1:0)-(keys.s?1:0),iT=dz(JL.x)+(keys.d?1:0)-(keys.a?1:0),
+      iB=-dz(JR.y)+(keys.arrowdown?1:0)-(keys.arrowup?1:0),iQ=dz(JR.x)+(keys.arrowright?1:0)-(keys.arrowleft?1:0),
+      il=dz(TL.y)+(keys.q?1:0)-(keys.z?1:0),ir=dz(TR.y)+(keys.e?1:0)-(keys.c?1:0);
+  [iS,iT,iB,iQ,il,ir]=[iS,iT,iB,iQ,il,ir].map(v=>ready?clamp(v,-1,1):0);
+  const anyIn=Math.abs(iS)+Math.abs(iT)+Math.abs(iB)+Math.abs(iQ)+Math.abs(il)+Math.abs(ir)>0.05;
+  S.idleT=anyIn?0:S.idleT+dt;const autoIdle=S.eng&&S.idleT>4&&S.rpmSet>0;
+  const rpmT=!S.eng?0:autoIdle?900:RPMS[S.rpmSet];S.rpm+=(rpmT-S.rpm)*Math.min(1,dt*(S.rpm<400?1.2:2.2));
+  const rk=clamp(S.rpm/2000,0,1);
+  const dem=0.5*Math.abs(iB)+0.45*Math.abs(iS)+0.3*Math.abs(iQ)+0.3*Math.abs(iT)+0.45*(Math.abs(il)+Math.abs(ir));
+  const f=Math.min(1,rk+0.08,dem>0?1.15*rk/dem:1);
+  S.relief=false;
+  const cush=(val,v,lim,inp)=>{const d=v>0?lim[1]-val:val-lim[0];if(d<0.5&&Math.abs(inp)>0.3)S.relief=true;return v*clamp(d/6,0.15,1)};
+  const k=Math.min(1,dt*9),fr=S.fill/CAP;
+  S.vb+=(cush(S.b,iB*SPD.b*f*(iB>0?1-0.22*fr:1.1),LIM.b,iB)-S.vb)*k;
+  S.vs+=(cush(S.s,iS*SPD.s*f,LIM.s,iS)-S.vs)*k;
+  S.vq+=(cush(S.q,iQ*SPD.q*f,LIM.q,iQ)-S.vq)*k;
+  const tt=iT*SPD.t*f*(1-0.25*fr),acc=(Math.abs(tt)<Math.abs(S.vt)||Math.sign(tt)!==Math.sign(S.vt)?70:32*(1-0.2*fr))*dt;S.vt+=clamp(tt-S.vt,-acc,acc);
+  const kt=Math.min(1,dt*3);S.vl+=(il*SPD.tr*f-S.vl)*kt;S.vr+=(ir*SPD.tr*f-S.vr)*kt;
+  // kjøring
+  const v=(S.vl+S.vr)/2,w=(S.vl-S.vr)/2.3,travel=Math.abs(S.vl)+Math.abs(S.vr)>0.05;
+  if(travel){const np=S.psi+w*dt,nx=S.mx+Math.cos(np)*v*dt,nz=S.mz+Math.sin(np)*v*dt,gy=groundUnder(nx,nz,np);
+    const tx=nx-TRK.x-0.75,tz=nz-TRK.z,hitT=Math.abs(tx)<4.1+2.4&&Math.abs(tz)<1.3+2.4,out=Math.max(Math.abs(nx),Math.abs(nz))>16;
+    if(hitT||out||gy-S.my>0.55){S.vl=S.vr=0;say(hitT?'Stopp! Du er for nær lastebilen.':'Kan ikke kjøre her – for bratt eller utenfor området.',true)}
+    else{S.psi=np;S.mx=nx;S.mz=nz}
+    if(Math.abs(((S.th+540)%360)-180)<80)info('rev','Overvogna er snudd: beltespakene virker motsatt vei.');
+    if(W.hinge.y-hAt(W.hinge.x,W.hinge.z)>2.5)hms('carry','Kjør med skuffa lavt.')}
+  S.my+=(groundUnder(S.mx,S.mz,S.psi)-S.my)*Math.min(1,dt*4);
+  // arm og sving
+  const o={b:S.b,s:S.s,q:S.q,th:S.th},tip0=W.tip.clone();const pen0=hAt(tip0.x,tip0.z)-tip0.y;
+  S.b=clamp(S.b+S.vb*dt,...LIM.b);S.s=clamp(S.s+S.vs*dt,...LIM.s);S.q=clamp(S.q+S.vq*dt,...LIM.q);S.th=((S.th+S.vt*dt)%360+360)%360;
+  applyPose();
+  let hit=blocked(pen0),dig=0;
+  const reach=hDist(W.hinge),Wt=0.95+S.fill*DENS,Mo=Wt*reach,lim=24+10*Math.abs(Math.cos(S.th*D));S.lmi=Mo/lim;
+  if(!hit&&S.lmi>1&&Mo>S.lastM+1e-4){hit='lmi'}
+  const pen=hAt(W.tip.x,W.tip.z)-W.tip.y;
+  if(!hit&&pen>0.03&&hDist(W.tip)<3.1)hit='under';
+  if(hit){Object.assign(S,o);S.vb=S.vs=S.vq=0;S.vt*=-0.15;S.relief=true;applyPose();
+    if(hit==='truck')hms('truck','Skuffa traff lastebilen.');if(hit==='lmi')hms('lmi','Fare for velt! Trekk lasten inn mot maskinen.');if(hit==='under')hms('under','Ikke grav under maskinen – den kan velte.')}
+  else{S.lastM=Mo;
+    const spillF=clamp((vW.y-0.35)/0.45,0,1);
+    if(pen>0.03){dig=Math.min(1,pen/0.4);const cut=Math.max(0,-((W.tip.x-tip0.x)*vW.x+(W.tip.y-tip0.y)*vW.y+(W.tip.z-tip0.z)*vW.z));
+      if(spillF<0.2&&S.fill<CAP&&cut>0.0005)S.fill+=cutT(W.tip.x,W.tip.z,0.68,W.tip.y,Math.min(CAP-S.fill,cut*Math.min(pen,0.6)*1.3))}
+    if(S.fill>0&&spillF>0){const a=Math.min(S.fill,spillF*1.6*dt);S.fill-=a;const n=Math.min(6,Math.ceil(a/0.004));
+      tmp.set(0,0,1).applyQuaternion(bq);
+      for(let i=0;i<n&&S.parts.length<MAXP;i++){const r=(Math.random()-.5)*1.2;S.parts.push({x:W.mouth.x+tmp.x*r,y:W.mouth.y,z:W.mouth.z+tmp.z*r,vx:(Math.random()-.5)*0.4,vy:0,vz:(Math.random()-.5)*0.4,a:a/n})}}}
+  S.tiltA+=((S.lmi>0.93?Math.min(0.07,(S.lmi-0.93)*0.5):0)-S.tiltA)*Math.min(1,dt*3);
+  // last over førerhus
+  if(S.fill>0.15)for(const n of ['tip','back','hinge']){tmp.set(W[n].x-TRK.x,0,W[n].z-TRK.z);if(tmp.x>2.4&&tmp.x<4.9&&Math.abs(tmp.z)<1.3){hms('cab','Aldri sving last over førerhuset på lastebilen.');break}}
+  // partikler
+  const hH=S.load/(2/3*Math.PI*2.65*1.1);
+  for(let i=S.parts.length-1;i>=0;i--){const p=S.parts[i];p.vy-=9.8*dt;p.x+=p.vx*dt;p.y+=p.vy*dt;p.z+=p.vz*dt;
+    const tx=p.x-TRK.x,tz=p.z-TRK.z,inBed=tx>-3.1&&tx<2.1&&Math.abs(tz)<1.1,u=((tx+0.5)/2.65)**2+(tz/1.1)**2;
+    const fl=inBed?1.4+hH*Math.sqrt(Math.max(0,1-u)):hAt(p.x,p.z);
+    if(p.y<=fl){S.parts.splice(i,1);
+      if(inBed)S.load+=p.a;else{modT(p.x,p.z,0.45,p.a);if(Math.hypot(tx,tz)<5.5)S.spill+=p.a}}}
+  // person
+  const wk=S.wk,armR=Math.max(4.5,reach+1.8);
+  if(S.started&&!S.done){
+    if(!wk.on){wk.next-=dt;if(wk.next<=0){wk.on=true;wk.phase=0;wk.t=0;const hd=S.psi+S.th*D+(Math.random()<.5?-1:1)*(55+Math.random()*60)*D;
+      wk.p.set(S.mx+Math.cos(hd)*12,0,S.mz+Math.sin(hd)*12);beep(900,0.12)}}
+    else{wk.t+=dt;tmp.set(S.mx-wk.p.x,0,S.mz-wk.p.z);const d=tmp.length();tmp.normalize();
+      if(wk.phase===0){wk.v.copy(tmp).multiplyScalar(1.1);if(d<armR-0.6){wk.phase=1;wk.t=0}}
+      else if(wk.phase===1){wk.v.set(0,0,0);if(wk.t>7){wk.phase=2;wk.t=0}}
+      else{wk.v.copy(tmp).multiplyScalar(-1.4);if(d>16){wk.on=false;wk.next=35+Math.random()*25}}
+      wk.p.addScaledVector(wk.v,dt);wk.p.y=hAt(wk.p.x,wk.p.z);
+      const danger=wk.on&&Math.hypot(S.mx-wk.p.x,S.mz-wk.p.z)<armR;
+      if(danger&&(Math.abs(S.vt)>3||travel||Math.abs(S.vb)>4||Math.abs(S.vs)>4))hms('person','Du kjørte maskinen mens en person var i faresonen.');
+      $('danger').hidden=!danger}}
+  if(!wk.on)$('danger').hidden=true;
+  worker.visible=wk.on;if(wk.on){worker.position.copy(wk.p);if(wk.v.lengthSq()>0.01)worker.rotation.y=Math.atan2(-wk.v.z,wk.v.x)}
+  if(S.started&&!S.done)S.t+=dt;
+  // trykk
+  const flowUse=Math.min(1,dem*f);
+  const pT=!S.eng?0:S.relief?343:30+flowUse*140+dig*170+fr*40;S.press+=(pT-S.press)*Math.min(1,dt*6);
+  if(S.load*DENS>=GOAL&&!S.done){S.done=true;S.wk.on=false;const m=Math.floor(S.t/60),s=Math.floor(S.t%60);
+    $('doneTxt').textContent=`Tid: ${m} min ${s} s. Søl ved bilen: ${(S.spill*DENS).toFixed(1).replace('.',',')} t. HMS-avvik: ${S.hms}. `+(S.hms===0?'Ingen HMS-avvik – godt jobba!':'Se på hva som gikk galt, og prøv igjen uten avvik.');
+    setTimeout(()=>$('done').hidden=false,800)}
+  soundUpd(flowUse,travel,S.t+performance.now()/1000);
+  return autoIdle}
+
+// ---------- tegning ----------
+function size(){const r=$('stage').getBoundingClientRect();R.setSize(r.width,r.height,false);cam.aspect=r.width/Math.max(1,r.height);cam.updateProjectionMatrix()}
+const ro=new ResizeObserver(size);ro.observe($('stage'));
+const cT=new V3(),cP=new V3(),cL=new V3();let camInit=false;
+function render(dt){
+  updCyl();
+  const fr=S.fill/CAP;dirtIn.visible=fr>0.01;dirtIn.scale.set(1,Math.max(0.01,fr),1);dome.visible=fr>0.55;dome.scale.set(0.6,Math.max(0.01,(fr-0.5)*0.7),0.58);
+  heap.visible=S.load>0.01;heap.scale.y=Math.max(0.001,S.load/(2/3*Math.PI*2.65*1.1));
+  beacon.material.color.setHex(S.eng&&(performance.now()%700)<350?0xffb000:0x7a4a00);
+  for(let i=0;i<S.parts.length;i++){const p=S.parts[i];pp[i*3]=p.x;pp[i*3+1]=p.y;pp[i*3+2]=p.z}pg.setDrawRange(0,S.parts.length);pg.attributes.position.needsUpdate=true;
+  tTimer+=dt;if(tDirty&&tTimer>0.12){tTimer=0;tDirty=0;tp.needsUpdate=true;tg.attributes.color.needsUpdate=true;tg.computeVertexNormals()}
+  if(camMode===0){upper.localToWorld(cP.set(-9,7.6,-3));upper.localToWorld(cL.set(5.5,-1.2,0.5));}
+  else if(camMode===1){upper.localToWorld(cP.set(0.6,1.75,-0.95));upper.localToWorld(cL.set(6,0.2,0.9))}
+  else{cL.set(S.mx,S.my+2,S.mz);cP.set(S.mx+Math.cos(orb.yaw)*Math.cos(orb.pitch)*orb.dist,S.my+2+Math.sin(orb.pitch)*orb.dist,S.mz+Math.sin(orb.yaw)*Math.cos(orb.pitch)*orb.dist)}
+  if(camMode===1||!camInit){cam.position.copy(cP);cT.copy(cL);camInit=true}else{const a=1-Math.exp(-dt*5);cam.position.lerp(cP,a);cT.lerp(cL,a)}
+  cam.lookAt(cT);
+  sun.position.set(S.mx+16,30,S.mz+10);sun.target.position.set(S.mx+3,0,S.mz+2);
+  R.render(scene,cam)}
+const nb=v=>v.toFixed(1).replace('.',',');let hudT=0;
+function hud(autoIdle){
+  $('hRpm').textContent=Math.round(S.rpm/10)*10+' o/min';$('hP').textContent=Math.round(S.press)+' bar';
+  $('hF').textContent=nb(S.fill*DENS)+' t';const l=Math.round(S.lmi*100);$('hL').textContent=l+' %';
+  const lb=$('hLb');lb.style.width=Math.min(100,l)+'%';lb.style.background=S.lmi>1?'var(--bad)':S.lmi>0.85?'var(--y)':'var(--ok)';
+  const tl=Math.min(GOAL,S.load*DENS);$('hT').textContent=nb(tl)+' / 15 t';$('hTb').style.width=tl/GOAL*100+'%';
+  $('hS').textContent=nb(S.spill*DENS)+' t';$('hH').textContent=S.hms;
+  $('hTi').textContent=Math.floor(S.t/60)+':'+String(Math.floor(S.t%60)).padStart(2,'0');
+  $('hAi').textContent=autoIdle?'AUTO-TOMGANG':S.relief?'OVERTRYKKSVENTIL':''}
+let last=performance.now();
+function loop(t){const dt=Math.min(0.05,(t-last)/1000);last=t;const ai=step(dt);render(dt);hudT+=dt;if(hudT>0.1){hudT=0;hud(ai)}requestAnimationFrame(loop)}
+reset();applyPose();size();requestAnimationFrame(loop);
+}
+}
+</script>
+<script>
+if('serviceWorker' in navigator){addEventListener('load',()=>navigator.serviceWorker.register('sw.js').catch(()=>{}));}
+</script>
+</body>
+</html>
